@@ -181,11 +181,12 @@ This crate follows `formal/Scheme/Spec.lean` at commit
 
 ## Lean equivalence proofs
 
-[`proof/`](proof/README.md) uses Aeneas to translate selected verifier code to Lean. It proves
-agreement with the upstream specification for the core parameters and message frame, key and
-signature lengths, compressed address encoding, and hypertree positions. Full verification,
-signing, and key generation remain unproved. Run `make proof` with the pinned tools to check both
-the translation and the proofs.
+[`Equivalence.verifier`](proof/Equivalence.lean) proves that the Aeneas translation of
+`VerifyingKey::from_bytes` followed by `verify` terminates and agrees with upstream
+`Spec.verify` for every 36-byte public key, 36-byte message, and 5,646-byte signature.
+The proof covers acceptance, rejection, and the concrete Keccak-256 implementation.
+It targets the verifier built with `--no-default-features`. Signing and key generation
+are outside its scope. See [proof setup and assumptions](proof/README.md) to run `make proof`.
 
 ## Code layout
 

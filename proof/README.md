@@ -5,18 +5,36 @@ Aeneas from this crate with default features disabled, and Ethereum's
 [Scheme.Spec](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/formal/Scheme/Spec.lean).
 The Lake manifest pins the upstream revision used by the crate.
 
-| Theorem | What Lean checks |
-| --- | --- |
-| `parameters` | `N`, layer heights, `K`, `A`, `V`, `W`, `T`, message length and every byte of the context frame agree. |
-| `lengths` | The Rust public key and signature size expressions succeed and equal `2 * Spec.N` and `Spec.SIG`. |
-| `position` | For every public parameter, machine-word index and valid layer, Rust preserves the parameter and layer and returns the tree and leaf from `Spec.position`. |
-| `adrs` | For every input, including values that truncate, the 22 output bytes equal `Spec.adrs`. |
+## Verifier theorem
 
-The Aeneas notation `f x ⦃ y => P y ⦄` requires successful termination with a result satisfying
-`P`. We compare unsigned values as natural numbers and bytes as lists of Lean `UInt8`. The build
-checks the four theorems for dependencies on axioms beyond `propext`, `Classical.choice` and
-`Quot.sound`. The connection to Rust relies on rustc, Charon, Aeneas and its standard library
-models. The proofs do not cover compiled machine code or timing behavior.
+For every 36-byte public key, 36-byte message and 5,646-byte signature,
+`Equivalence.verifier` checks the composition of `VerifyingKey::from_bytes` and
+`VerifyingKey::verify`. If upstream `Spec.verify` returns true the Rust result must be
+`Ok(())`. Otherwise it must be `Err(InvalidSignature)`. No validity premise is imposed
+on any of the bytes. The Rust API uses fixed-size arrays, so inputs of other lengths
+are outside this statement.
+
+The Aeneas notation `f x ⦃ y => P y ⦄` requires termination without a modeled panic and a
+result satisfying `P`. The [bridge](Equivalence/Bridge.lean) converts Rust bytes to lists
+of Lean `UInt8` and runs the upstream oracle program with the concrete Keccak-f[1600]
+interpretation used by [upstream tests](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/formal/Tests/Spec.lean).
+Verification uses only forward permutation queries.
+
+| Proof | What Lean checks |
+| --- | --- |
+| [Verifier](Equivalence/Verifier.lean) | Public key decoding, signature slicing, all three layers, early rejection and final root comparison. |
+| [Digest](Equivalence/Digest.lean) and [digits](Equivalence/Digits.lean) | Framing, FORS indices, tree and leaf indices, WOTS+C nibbles and the sum check. |
+| [FORS](Equivalence/Fors.lean), [WOTS+C](Equivalence/Wots.lean) and [layer](Equivalence/Layer.lean) | Tree openings, hash chains, address construction and Merkle authentication paths. |
+| [Sponge](Equivalence/Sponge.lean) and [permutation](Equivalence/Permutation.lean) | Absorption across slices, padding, little-endian lanes, all 24 Keccak-f rounds and digest truncation. |
+
+`Equivalence.keccak256` discharges the hash premise used in intermediate lemmas.
+The final verifier theorem has no hash or permutation hypotheses. The build inspects its
+transitive axiom dependencies and allows only `propext`, `Classical.choice` and `Quot.sound`.
+
+The connection to Rust relies on rustc, Charon, Aeneas and its standard library models.
+The theorem applies to the extracted verifier with default features disabled. It does not
+cover signing, key generation, other feature configurations, compiled machine code, timing,
+or side channels. Functional equivalence alone does not transfer the upstream security theorem.
 
 ## Reproduce
 
@@ -39,18 +57,7 @@ make proof
 
 After changing Rust, run `./proof/extract.sh`, review the diff in `proof/Generated.lean`, update
 the proofs as needed and rerun `make proof`. Source line numbers are part of the generated file.
-The Rust helpers use fixed offsets and explicit slice copies because this Aeneas release leaves
-iterator `sum` and `zip` calls unmodeled.
-
-## What remains
-
-The end-to-end verifier claim would compare the Rust acceptance result for every fixed-size
-key, message and signature with `Spec.verify` evaluated using Keccak-f[1600], as in
-[the upstream tests](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/formal/Tests/Spec.lean).
-That includes rejection of invalid signatures and absence of panics.
-
-A full verifier extraction currently hits early returns inside the `root_from_sig` loop and
-iterator translation errors. The next steps are to isolate one layer, prove the digest, FORS,
-WOTS+C and Merkle computations, and connect the Rust sponge and permutation to upstream Keccak.
-Signing and key generation require additional work on the searches, SHAKE256, batched hashing
-and parallel execution. These proofs alone do not transfer the upstream security theorem.
+The extraction starts at the verifier module and omits the unrelated derived Rust
+`Hash` trait implementation for `VerifyingKey`. The verifier uses explicit loops, slice
+copies and option matching to keep iterator adapters and the `Try` trait out of the
+translation. The three layers are explicit so that each may reject early.
