@@ -71,7 +71,7 @@ pub fn digest(r: &Hash, p: &Hash, root: &Hash, m: &[u8; MESSAGE_LEN]) -> (usize,
     )
 }
 
-pub fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
+pub const fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
     const OFFSETS: [usize; 3] = [0, LAYERS[0], LAYERS[0] + LAYERS[1]];
     let e = index >> OFFSETS[layer];
     Position {

@@ -1,4 +1,4 @@
-.PHONY: build lint fuzz
+.PHONY: build lint fuzz proof
 
 SPEC_REPO ?= https://github.com/ethereum/lean-sphincs.git
 SPEC_BRANCH ?= main
@@ -26,6 +26,10 @@ lint:
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --document-private-items
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --document-private-items --no-default-features
 	$(PYTHON) -m py_compile fuzz/diff.py
+
+proof:
+	./proof/extract.sh --check
+	cd proof && lake build
 
 fuzz:
 	@if [ "$(SPEC_DIR)" = "$(DEFAULT_SPEC_DIR)" ]; then \

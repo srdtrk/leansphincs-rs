@@ -179,6 +179,14 @@ verifications byte for byte across all feature builds.
 This crate follows `formal/Scheme/Spec.lean` at commit
 [`164608f`](https://github.com/ethereum/lean-sphincs/commit/164608fbb6652e77625b1d024ab85a8c738d808e).
 
+## Lean equivalence proofs
+
+[`proof/`](proof/README.md) uses Aeneas to translate selected verifier code to Lean. It proves
+agreement with the upstream specification for the core parameters and message frame, key and
+signature lengths, compressed address encoding, and hypertree positions. Full verification,
+signing, and key generation remain unproved. Run `make proof` with the pinned tools to check both
+the translation and the proofs.
+
 ## Code layout
 
 | File             | Contents                                                              |
