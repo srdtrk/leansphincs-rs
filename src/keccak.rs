@@ -16,9 +16,11 @@ type State = [u64; 25];
 
 // Kept out-of-line with `&RC` and in-place ρ/π/χ so all 25 lanes stay in registers.
 #[inline(never)]
-fn keccak_f(state: &mut State) {
+const fn keccak_f(state: &mut State) {
     let mut s = *state;
-    for &rc in &RC {
+    let mut round = 0;
+    while round < RC.len() {
+        let rc = RC[round];
         let c0 = s[0] ^ s[5] ^ s[10] ^ s[15] ^ s[20];
         let c1 = s[1] ^ s[6] ^ s[11] ^ s[16] ^ s[21];
         let c2 = s[2] ^ s[7] ^ s[12] ^ s[17] ^ s[22];
@@ -86,99 +88,117 @@ fn keccak_f(state: &mut State) {
         s[7] = s[10].rotate_left(3);
         s[10] = t.rotate_left(1);
 
-        for row in [0, 5, 10, 15, 20] {
+        let mut row = 0;
+        while row < 25 {
             let (a0, a1) = (s[row], s[row + 1]);
             s[row] = a0 ^ (!a1 & s[row + 2]);
             s[row + 1] = a1 ^ (!s[row + 2] & s[row + 3]);
             s[row + 2] ^= !s[row + 3] & s[row + 4];
             s[row + 3] ^= !s[row + 4] & a0;
             s[row + 4] ^= !a0 & a1;
+            row += 5;
         }
 
         s[0] ^= rc;
+        round += 1;
     }
     *state = s;
 }
 
 #[inline]
 fn xor_block(state: &mut State, block: &[u8; RATE]) {
-    for (lane, chunk) in state[..RATE_LANES].iter_mut().zip(block.as_chunks::<8>().0) {
-        *lane ^= u64::from_le_bytes(*chunk);
+    let mut i = 0;
+    while i < RATE_LANES {
+        let mut lane = [0; 8];
+        lane.copy_from_slice(&block[i * 8..i * 8 + 8]);
+        state[i] ^= u64::from_le_bytes(lane);
+        i += 1;
     }
 }
 
 #[inline]
 fn squeeze_block(state: &State, out: &mut [u8]) {
-    let (chunks, rem) = out.as_chunks_mut::<8>();
-    for (chunk, &lane) in chunks.iter_mut().zip(state) {
-        *chunk = lane.to_le_bytes();
+    let mut i = 0;
+    while i < out.len() / 8 {
+        out[i * 8..i * 8 + 8].copy_from_slice(&state[i].to_le_bytes());
+        i += 1;
     }
-    if !rem.is_empty() {
-        rem.copy_from_slice(&state[chunks.len()].to_le_bytes()[..rem.len()]);
+    let rem = out.len() % 8;
+    if rem != 0 {
+        out[i * 8..].copy_from_slice(&state[i].to_le_bytes()[..rem]);
     }
 }
 
-// Out-of-line so the rare multi-block path does not bloat single-block callers.
-#[inline(never)]
-fn sponge(suffix: u8, parts: &[&[u8]], out: &mut [u8]) {
-    let mut state: State = [0; 25];
-    let mut block = [0; RATE];
-    let mut at = 0;
-    for mut part in parts.iter().copied() {
+struct Sponge {
+    state: State,
+    block: [u8; RATE],
+    at: usize,
+}
+
+impl Sponge {
+    const fn new() -> Self {
+        Self {
+            state: [0; 25],
+            block: [0; RATE],
+            at: 0,
+        }
+    }
+
+    #[inline]
+    fn absorb(&mut self, mut part: &[u8]) {
         while !part.is_empty() {
-            let (now, later) = part.split_at(part.len().min(RATE - at));
-            block[at..at + now.len()].copy_from_slice(now);
-            (at, part) = (at + now.len(), later);
-            if at == RATE {
-                xor_block(&mut state, &block);
-                keccak_f(&mut state);
-                at = 0;
+            let (now, later) = part.split_at(part.len().min(RATE - self.at));
+            self.block[self.at..self.at + now.len()].copy_from_slice(now);
+            self.at += now.len();
+            part = later;
+            if self.at == RATE {
+                xor_block(&mut self.state, &self.block);
+                keccak_f(&mut self.state);
+                self.at = 0;
             }
         }
     }
-    block[at..].fill(0);
-    block[at] ^= suffix;
-    block[RATE - 1] ^= 0x80;
-    xor_block(&mut state, &block);
-    for out_block in out.chunks_mut(RATE) {
-        keccak_f(&mut state);
-        squeeze_block(&state, out_block);
+
+    fn finish(&mut self, suffix: u8) {
+        let mut j = self.at;
+        while j < RATE {
+            self.block[j] = 0;
+            j += 1;
+        }
+        self.block[self.at] = suffix;
+        self.block[RATE - 1] ^= 0x80;
+        xor_block(&mut self.state, &self.block);
     }
-    // The seed passes through here and Keccak-f is invertible; wipe both buffers.
-    #[cfg(feature = "signing")]
-    {
-        zeroize::Zeroize::zeroize(&mut block);
-        zeroize::Zeroize::zeroize(&mut state);
+
+    fn digest<const L: usize>(&mut self) -> [u8; L] {
+        const { assert!(L <= 32) };
+        self.finish(0x01);
+        keccak_f(&mut self.state);
+        let mut out = [0; L];
+        squeeze_block(&self.state, &mut out);
+        out
     }
 }
 
+#[cfg(feature = "signing")]
+impl Drop for Sponge {
+    fn drop(&mut self) {
+        // The seed passes through here and Keccak-f is invertible.
+        zeroize::Zeroize::zeroize(&mut self.block);
+        zeroize::Zeroize::zeroize(&mut self.state);
+    }
+}
+
+// Explicit absorbs avoid nested slice borrows in the extracted verifier.
 #[inline]
-pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
-    const { assert!(L <= 32) };
-    let mut total = 0_usize;
-    for part in parts {
-        total = total.saturating_add(part.len());
-    }
-    if total < RATE {
-        let mut block = [0; RATE];
-        let mut at = 0;
-        for part in parts {
-            block[at..at + part.len()].copy_from_slice(part);
-            at += part.len();
-        }
-        block[at] = 0x01;
-        block[RATE - 1] |= 0x80;
-        let mut state: State = [0; 25];
-        xor_block(&mut state, &block);
-        keccak_f(&mut state);
-        let mut out = [0; L];
-        squeeze_block(&state, &mut out);
-        out
-    } else {
-        let mut out = [0; L];
-        sponge(0x01, parts, &mut out);
-        out
-    }
+pub fn keccak256<const L: usize>(first: &[u8], second: &[u8], third: &[u8], fourth: &[u8], fifth: &[u8]) -> [u8; L] {
+    let mut sponge = Sponge::new();
+    sponge.absorb(first);
+    sponge.absorb(second);
+    sponge.absorb(third);
+    sponge.absorb(fourth);
+    sponge.absorb(fifth);
+    sponge.digest()
 }
 
 #[cfg_attr(
@@ -186,7 +206,15 @@ pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
     allow(dead_code, reason = "only used by the signer to derive secrets")
 )]
 pub fn shake256(parts: &[&[u8]], out: &mut [u8]) {
-    sponge(0x1f, parts, out);
+    let mut sponge = Sponge::new();
+    for part in parts {
+        sponge.absorb(part);
+    }
+    sponge.finish(0x1f);
+    for out_block in out.chunks_mut(RATE) {
+        keccak_f(&mut sponge.state);
+        squeeze_block(&sponge.state, out_block);
+    }
 }
 
 // Width >= 4 prevents LLVM from unrolling `0..W` before auto-vectorizing `keccak_f_batch`.
@@ -363,7 +391,12 @@ mod tests {
             ),
         ];
         for (message, answer) in answers {
-            assert_eq!(keccak256::<32>(&[message]), hex(answer), "{} bytes", message.len());
+            assert_eq!(
+                keccak256::<32>(message, &[], &[], &[], &[]),
+                hex(answer),
+                "{} bytes",
+                message.len()
+            );
         }
     }
 
@@ -390,18 +423,18 @@ mod tests {
     #[test]
     fn parts_are_concatenated() {
         let message = ramp::<300>();
-        let whole: [u8; 32] = keccak256(&[&message]);
+        let whole: [u8; 32] = keccak256(&message, &[], &[], &[], &[]);
         for cuts in [[0, 0, 300], [1, 136, 137], [135, 136, 272], [100, 100, 299]] {
             let [a, b, c] = cuts;
-            let parts = [&message[..a], &message[a..b], &message[b..c], &message[c..]];
-            assert_eq!(keccak256(&parts), whole, "{cuts:?}");
+            let parts = keccak256(&message[..a], &message[a..b], &message[b..c], &message[c..], &[]);
+            assert_eq!(parts, whole, "{cuts:?}");
         }
     }
 
     #[test]
     fn a_prefix_of_the_output_is_the_output_of_a_shorter_read() {
-        let whole: [u8; 32] = keccak256(&[b"abc"]);
-        assert_eq!(keccak256::<18>(&[b"abc"]), whole[..18]);
+        let whole: [u8; 32] = keccak256(b"abc", &[], &[], &[], &[]);
+        assert_eq!(keccak256::<18>(b"abc", &[], &[], &[], &[]), whole[..18]);
     }
 
     #[cfg(feature = "signing")]
@@ -420,7 +453,7 @@ mod tests {
             });
             let batched: [[u8; 18]; W] = keccak256_batch3(&a, &b, &c);
             for k in 0..W {
-                assert_eq!(batched[k], keccak256::<18>(&[&a, &b[k], &c[k]]), "W={W}, k={k}");
+                assert_eq!(batched[k], keccak256::<18>(&a, &b[k], &c[k], &[], &[]), "W={W}, k={k}");
             }
         }
         check::<2, 18, 22, 18>();

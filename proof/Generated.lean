@@ -20,6 +20,36 @@ set_option maxRecDepth 2048
 
 namespace leansphincs
 
+/-- [leansphincs::hash::CHAIN]
+    Source: 'src/hash.rs', lines 7:0-7:24
+    Visibility: public -/
+@[global_simps, irreducible] def hash.CHAIN : Std.U8 := 0#u8
+
+/-- [leansphincs::hash::WOTS_PK]
+    Source: 'src/hash.rs', lines 8:0-8:26
+    Visibility: public -/
+@[global_simps, irreducible] def hash.WOTS_PK : Std.U8 := 1#u8
+
+/-- [leansphincs::hash::TREE]
+    Source: 'src/hash.rs', lines 9:0-9:23
+    Visibility: public -/
+@[global_simps, irreducible] def hash.TREE : Std.U8 := 2#u8
+
+/-- [leansphincs::hash::FORS_TREE]
+    Source: 'src/hash.rs', lines 10:0-10:28
+    Visibility: public -/
+@[global_simps, irreducible] def hash.FORS_TREE : Std.U8 := 3#u8
+
+/-- [leansphincs::hash::FORS_ROOTS]
+    Source: 'src/hash.rs', lines 11:0-11:29
+    Visibility: public -/
+@[global_simps, irreducible] def hash.FORS_ROOTS : Std.U8 := 4#u8
+
+/-- [leansphincs::hash::ENCODING]
+    Source: 'src/hash.rs', lines 16:0-16:27
+    Visibility: public -/
+@[global_simps, irreducible] def hash.ENCODING : Std.U8 := 7#u8
+
 /-- [leansphincs::hash::adrs]:
     Source: 'src/hash.rs', lines 26:0-35:1
     Visibility: public -/
@@ -69,6 +99,593 @@ def hash.adrs
   let s11 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s9 s10
   ok (index_mut_back3 s11)
 
+/-- [leansphincs::keccak::Sponge]
+    Source: 'src/keccak.rs', lines 132:0-136:1 -/
+structure keccak.Sponge where
+  state : Array Std.U64 25#usize
+  block : Array Std.U8 136#usize
+  «at» : Std.Usize
+
+/-- [leansphincs::keccak::RATE]
+    Source: 'src/keccak.rs', lines 1:0-1:24 -/
+@[global_simps, irreducible] def keccak.RATE : Std.Usize := 136#usize
+
+/-- [leansphincs::keccak::RATE_LANES]
+    Source: 'src/keccak.rs', lines 2:0-2:35 -/
+@[global_simps, irreducible]
+def keccak.RATE_LANES : Result Std.Usize := keccak.RATE / 8#usize
+
+/-- [leansphincs::keccak::xor_block]: loop body 0:
+    Source: 'src/keccak.rs', lines 111:4-116:5 -/
+@[rust_loop_body]
+def keccak.xor_block_loop.body
+  (block : Array Std.U8 136#usize) (state : Array Std.U64 25#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 25#usize) × Std.Usize) (Array Std.U64
+    25#usize))
+  := do
+  let i1 ← keccak.RATE_LANES
+  if i < i1
+  then
+    let lane := Array.repeat 8#usize 0#u8
+    let (s, to_slice_mut_back) ← lift (Array.to_slice_mut lane)
+    let i2 ← i * 8#usize
+    let i3 ← i2 + 8#usize
+    let s1 ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) block
+        { start := i2, «end» := i3 }
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let lane1 := to_slice_mut_back s2
+    let i4 ← lift (core.num.U64.from_le_bytes lane1)
+    let i5 ← Array.index_usize state i
+    let i6 ← lift (i5 ^^^ i4)
+    let a ← Array.update state i i6
+    let i7 ← i + 1#usize
+    ok (cont (a, i7))
+  else ok (done state)
+
+/-- [leansphincs::keccak::xor_block]: loop 0:
+    Source: 'src/keccak.rs', lines 111:4-116:5 -/
+@[rust_loop]
+def keccak.xor_block_loop
+  (state : Array Std.U64 25#usize) (block : Array Std.U8 136#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  loop
+    (fun (state1, i1) => keccak.xor_block_loop.body block state1 i1)
+    (state, i)
+
+/-- [leansphincs::keccak::xor_block]:
+    Source: 'src/keccak.rs', lines 109:0-117:1 -/
+@[reducible]
+def keccak.xor_block
+  (state : Array Std.U64 25#usize) (block : Array Std.U8 136#usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  keccak.xor_block_loop state block 0#usize
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]: loop body 0:
+    Source: 'src/keccak.rs', lines 164:8-167:9 -/
+@[rust_loop_body]
+def keccak.Sponge.finish_loop.body
+  (a : Array Std.U8 136#usize) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 136#usize) × Std.Usize) (Array Std.U8
+    136#usize))
+  := do
+  if j < keccak.RATE
+  then
+    let a1 ← Array.update a j 0#u8
+    let j1 ← j + 1#usize
+    ok (cont (a1, j1))
+  else ok (done a)
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]: loop 0:
+    Source: 'src/keccak.rs', lines 164:8-167:9 -/
+@[rust_loop]
+def keccak.Sponge.finish_loop
+  (a : Array Std.U8 136#usize) (j : Std.Usize) :
+  Result (Array Std.U8 136#usize)
+  := do
+  loop
+    (fun (a1, j1) => keccak.Sponge.finish_loop.body a1 j1)
+    (a, j)
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]:
+    Source: 'src/keccak.rs', lines 162:4-171:5 -/
+def keccak.Sponge.finish
+  (self : keccak.Sponge) (suffix : Std.U8) : Result keccak.Sponge := do
+  let a ← keccak.Sponge.finish_loop self.block self.at
+  let a1 ← Array.update a self.at suffix
+  let i ← keccak.RATE - 1#usize
+  let i1 ← Array.index_usize a1 i
+  let i2 ← lift (i1 ^^^ 128#u8)
+  let a2 ← Array.update a1 i i2
+  let a3 ← keccak.xor_block self.state a2
+  ok { self with state := a3, block := a2 }
+
+/-- [leansphincs::keccak::squeeze_block]: loop body 0:
+    Source: 'src/keccak.rs', lines 122:4-125:5 -/
+@[rust_loop_body]
+def keccak.squeeze_block_loop.body
+  (state : Array Std.U64 25#usize) (out : Slice Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Std.U8) × Std.Usize) ((Slice Std.U8) ×
+    Std.Usize))
+  := do
+  let i1 := Slice.len out
+  let i2 ← i1 / 8#usize
+  if i < i2
+  then
+    let i3 ← i * 8#usize
+    let i4 ← i3 + 8#usize
+    let (s, index_mut_back) ←
+      core.slice.index.Slice.index_mut
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) out
+        { start := i3, «end» := i4 }
+    let i5 ← Array.index_usize state i
+    let a ← lift (core.num.U64.to_le_bytes i5)
+    let s1 ← lift (Array.to_slice a)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let i6 ← i + 1#usize
+    let out1 := index_mut_back s2
+    ok (cont (out1, i6))
+  else ok (done (out, i))
+
+/-- [leansphincs::keccak::squeeze_block]: loop 0:
+    Source: 'src/keccak.rs', lines 122:4-125:5 -/
+@[rust_loop]
+def keccak.squeeze_block_loop
+  (state : Array Std.U64 25#usize) (out : Slice Std.U8) (i : Std.Usize) :
+  Result ((Slice Std.U8) × Std.Usize)
+  := do
+  loop
+    (fun (out1, i1) => keccak.squeeze_block_loop.body state out1 i1)
+    (out, i)
+
+/-- [leansphincs::keccak::squeeze_block]:
+    Source: 'src/keccak.rs', lines 120:0-130:1 -/
+def keccak.squeeze_block
+  (state : Array Std.U64 25#usize) (out : Slice Std.U8) :
+  Result (Slice Std.U8)
+  := do
+  let (out1, i) ← keccak.squeeze_block_loop state out 0#usize
+  let i1 := Slice.len out1
+  let rem ← i1 % 8#usize
+  if rem != 0#usize
+  then
+    let i2 ← i * 8#usize
+    let (s, index_mut_back) ←
+      core.slice.index.Slice.index_mut
+        (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) out1
+        { start := i2 }
+    let i3 ← Array.index_usize state i
+    let a ← lift (core.num.U64.to_le_bytes i3)
+    let s1 ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) a
+        { «end» := rem }
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    ok (index_mut_back s2)
+  else ok out1
+
+/-- [leansphincs::keccak::RC]
+    Source: 'src/keccak.rs', lines 6:0-13:2 -/
+@[global_simps, irreducible]
+def keccak.RC : Array Std.U64 24#usize :=
+  Array.make 24#usize [
+    1#u64, 32898#u64, 9223372036854808714#u64, 9223372039002292224#u64,
+    32907#u64, 2147483649#u64, 9223372039002292353#u64,
+    9223372036854808585#u64, 138#u64, 136#u64, 2147516425#u64, 2147483658#u64,
+    2147516555#u64, 9223372036854775947#u64, 9223372036854808713#u64,
+    9223372036854808579#u64, 9223372036854808578#u64, 9223372036854775936#u64,
+    32778#u64, 9223372039002259466#u64, 9223372039002292353#u64,
+    9223372036854808704#u64, 2147483649#u64, 9223372039002292232#u64
+    ]
+
+/-- [leansphincs::keccak::keccak_f]: loop body 1:
+    Source: 'src/keccak.rs', lines 92:8-100:9 -/
+@[rust_loop_body]
+def keccak.keccak_f_loop0_loop0.body
+  (s : Array Std.U64 25#usize) (row : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 25#usize) × Std.Usize) (Array Std.U64
+    25#usize))
+  := do
+  if row < 25#usize
+  then
+    let a0 ← Array.index_usize s row
+    let i ← row + 1#usize
+    let a1 ← Array.index_usize s i
+    let i1 ← lift (~~~ a1)
+    let i2 ← row + 2#usize
+    let i3 ← Array.index_usize s i2
+    let i4 ← lift (i1 &&& i3)
+    let i5 ← lift (a0 ^^^ i4)
+    let s1 ← Array.update s row i5
+    let i6 ← Array.index_usize s1 i2
+    let i7 ← lift (~~~ i6)
+    let i8 ← row + 3#usize
+    let i9 ← Array.index_usize s1 i8
+    let i10 ← lift (i7 &&& i9)
+    let i11 ← lift (a1 ^^^ i10)
+    let s2 ← Array.update s1 i i11
+    let i12 ← Array.index_usize s2 i8
+    let i13 ← lift (~~~ i12)
+    let i14 ← row + 4#usize
+    let i15 ← Array.index_usize s2 i14
+    let i16 ← lift (i13 &&& i15)
+    let i17 ← Array.index_usize s2 i2
+    let i18 ← lift (i17 ^^^ i16)
+    let s3 ← Array.update s2 i2 i18
+    let i19 ← Array.index_usize s3 i14
+    let i20 ← lift (~~~ i19)
+    let i21 ← lift (i20 &&& a0)
+    let i22 ← Array.index_usize s3 i8
+    let i23 ← lift (i22 ^^^ i21)
+    let s4 ← Array.update s3 i8 i23
+    let i24 ← lift (~~~ a0)
+    let i25 ← lift (i24 &&& a1)
+    let i26 ← Array.index_usize s4 i14
+    let i27 ← lift (i26 ^^^ i25)
+    let a ← Array.update s4 i14 i27
+    let row1 ← row + 5#usize
+    ok (cont (a, row1))
+  else ok (done s)
+
+/-- [leansphincs::keccak::keccak_f]: loop 1:
+    Source: 'src/keccak.rs', lines 92:8-100:9 -/
+@[rust_loop]
+def keccak.keccak_f_loop0_loop0
+  (s : Array Std.U64 25#usize) (row : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  loop
+    (fun (s1, row1) => keccak.keccak_f_loop0_loop0.body s1 row1)
+    (s, row)
+
+/-- [leansphincs::keccak::keccak_f]: loop body 0:
+    Source: 'src/keccak.rs', lines 22:4-104:5 -/
+@[rust_loop_body]
+def keccak.keccak_f_loop0.body
+  (s : Array Std.U64 25#usize) (round : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 25#usize) × Std.Usize) (Array Std.U64
+    25#usize))
+  := do
+  let s1 ← lift (Array.to_slice keccak.RC)
+  let i := Slice.len s1
+  if round < i
+  then
+    let rc ← Array.index_usize keccak.RC round
+    let i1 ← Array.index_usize s 0#usize
+    let i2 ← Array.index_usize s 5#usize
+    let i3 ← lift (i1 ^^^ i2)
+    let i4 ← Array.index_usize s 10#usize
+    let i5 ← lift (i3 ^^^ i4)
+    let i6 ← Array.index_usize s 15#usize
+    let i7 ← lift (i5 ^^^ i6)
+    let i8 ← Array.index_usize s 20#usize
+    let c0 ← lift (i7 ^^^ i8)
+    let i9 ← Array.index_usize s 1#usize
+    let i10 ← Array.index_usize s 6#usize
+    let i11 ← lift (i9 ^^^ i10)
+    let i12 ← Array.index_usize s 11#usize
+    let i13 ← lift (i11 ^^^ i12)
+    let i14 ← Array.index_usize s 16#usize
+    let i15 ← lift (i13 ^^^ i14)
+    let i16 ← Array.index_usize s 21#usize
+    let c1 ← lift (i15 ^^^ i16)
+    let i17 ← Array.index_usize s 2#usize
+    let i18 ← Array.index_usize s 7#usize
+    let i19 ← lift (i17 ^^^ i18)
+    let i20 ← Array.index_usize s 12#usize
+    let i21 ← lift (i19 ^^^ i20)
+    let i22 ← Array.index_usize s 17#usize
+    let i23 ← lift (i21 ^^^ i22)
+    let i24 ← Array.index_usize s 22#usize
+    let c2 ← lift (i23 ^^^ i24)
+    let i25 ← Array.index_usize s 3#usize
+    let i26 ← Array.index_usize s 8#usize
+    let i27 ← lift (i25 ^^^ i26)
+    let i28 ← Array.index_usize s 13#usize
+    let i29 ← lift (i27 ^^^ i28)
+    let i30 ← Array.index_usize s 18#usize
+    let i31 ← lift (i29 ^^^ i30)
+    let i32 ← Array.index_usize s 23#usize
+    let c3 ← lift (i31 ^^^ i32)
+    let i33 ← Array.index_usize s 4#usize
+    let i34 ← Array.index_usize s 9#usize
+    let i35 ← lift (i33 ^^^ i34)
+    let i36 ← Array.index_usize s 14#usize
+    let i37 ← lift (i35 ^^^ i36)
+    let i38 ← Array.index_usize s 19#usize
+    let i39 ← lift (i37 ^^^ i38)
+    let i40 ← Array.index_usize s 24#usize
+    let c4 ← lift (i39 ^^^ i40)
+    let i41 ← lift (core.num.U64.rotate_left c1 1#u32)
+    let d0 ← lift (c4 ^^^ i41)
+    let i42 ← lift (i1 ^^^ d0)
+    let s2 ← Array.update s 0#usize i42
+    let i43 ← Array.index_usize s2 5#usize
+    let i44 ← lift (i43 ^^^ d0)
+    let s3 ← Array.update s2 5#usize i44
+    let i45 ← Array.index_usize s3 10#usize
+    let i46 ← lift (i45 ^^^ d0)
+    let s4 ← Array.update s3 10#usize i46
+    let i47 ← Array.index_usize s4 15#usize
+    let i48 ← lift (i47 ^^^ d0)
+    let s5 ← Array.update s4 15#usize i48
+    let i49 ← Array.index_usize s5 20#usize
+    let i50 ← lift (i49 ^^^ d0)
+    let s6 ← Array.update s5 20#usize i50
+    let i51 ← lift (core.num.U64.rotate_left c2 1#u32)
+    let d1 ← lift (c0 ^^^ i51)
+    let i52 ← Array.index_usize s6 1#usize
+    let i53 ← lift (i52 ^^^ d1)
+    let s7 ← Array.update s6 1#usize i53
+    let i54 ← Array.index_usize s7 6#usize
+    let i55 ← lift (i54 ^^^ d1)
+    let s8 ← Array.update s7 6#usize i55
+    let i56 ← Array.index_usize s8 11#usize
+    let i57 ← lift (i56 ^^^ d1)
+    let s9 ← Array.update s8 11#usize i57
+    let i58 ← Array.index_usize s9 16#usize
+    let i59 ← lift (i58 ^^^ d1)
+    let s10 ← Array.update s9 16#usize i59
+    let i60 ← Array.index_usize s10 21#usize
+    let i61 ← lift (i60 ^^^ d1)
+    let s11 ← Array.update s10 21#usize i61
+    let i62 ← lift (core.num.U64.rotate_left c3 1#u32)
+    let d2 ← lift (c1 ^^^ i62)
+    let i63 ← Array.index_usize s11 2#usize
+    let i64 ← lift (i63 ^^^ d2)
+    let s12 ← Array.update s11 2#usize i64
+    let i65 ← Array.index_usize s12 7#usize
+    let i66 ← lift (i65 ^^^ d2)
+    let s13 ← Array.update s12 7#usize i66
+    let i67 ← Array.index_usize s13 12#usize
+    let i68 ← lift (i67 ^^^ d2)
+    let s14 ← Array.update s13 12#usize i68
+    let i69 ← Array.index_usize s14 17#usize
+    let i70 ← lift (i69 ^^^ d2)
+    let s15 ← Array.update s14 17#usize i70
+    let i71 ← Array.index_usize s15 22#usize
+    let i72 ← lift (i71 ^^^ d2)
+    let s16 ← Array.update s15 22#usize i72
+    let i73 ← lift (core.num.U64.rotate_left c4 1#u32)
+    let d3 ← lift (c2 ^^^ i73)
+    let i74 ← Array.index_usize s16 3#usize
+    let i75 ← lift (i74 ^^^ d3)
+    let s17 ← Array.update s16 3#usize i75
+    let i76 ← Array.index_usize s17 8#usize
+    let i77 ← lift (i76 ^^^ d3)
+    let s18 ← Array.update s17 8#usize i77
+    let i78 ← Array.index_usize s18 13#usize
+    let i79 ← lift (i78 ^^^ d3)
+    let s19 ← Array.update s18 13#usize i79
+    let i80 ← Array.index_usize s19 18#usize
+    let i81 ← lift (i80 ^^^ d3)
+    let s20 ← Array.update s19 18#usize i81
+    let i82 ← Array.index_usize s20 23#usize
+    let i83 ← lift (i82 ^^^ d3)
+    let s21 ← Array.update s20 23#usize i83
+    let i84 ← lift (core.num.U64.rotate_left c0 1#u32)
+    let d4 ← lift (c3 ^^^ i84)
+    let i85 ← Array.index_usize s21 4#usize
+    let i86 ← lift (i85 ^^^ d4)
+    let s22 ← Array.update s21 4#usize i86
+    let i87 ← Array.index_usize s22 9#usize
+    let i88 ← lift (i87 ^^^ d4)
+    let s23 ← Array.update s22 9#usize i88
+    let i89 ← Array.index_usize s23 14#usize
+    let i90 ← lift (i89 ^^^ d4)
+    let s24 ← Array.update s23 14#usize i90
+    let i91 ← Array.index_usize s24 19#usize
+    let i92 ← lift (i91 ^^^ d4)
+    let s25 ← Array.update s24 19#usize i92
+    let i93 ← Array.index_usize s25 24#usize
+    let i94 ← lift (i93 ^^^ d4)
+    let s26 ← Array.update s25 24#usize i94
+    let t ← Array.index_usize s26 1#usize
+    let i95 ← Array.index_usize s26 6#usize
+    let i96 ← lift (core.num.U64.rotate_left i95 44#u32)
+    let s27 ← Array.update s26 1#usize i96
+    let i97 ← Array.index_usize s27 9#usize
+    let i98 ← lift (core.num.U64.rotate_left i97 20#u32)
+    let s28 ← Array.update s27 6#usize i98
+    let i99 ← Array.index_usize s28 22#usize
+    let i100 ← lift (core.num.U64.rotate_left i99 61#u32)
+    let s29 ← Array.update s28 9#usize i100
+    let i101 ← Array.index_usize s29 14#usize
+    let i102 ← lift (core.num.U64.rotate_left i101 39#u32)
+    let s30 ← Array.update s29 22#usize i102
+    let i103 ← Array.index_usize s30 20#usize
+    let i104 ← lift (core.num.U64.rotate_left i103 18#u32)
+    let s31 ← Array.update s30 14#usize i104
+    let i105 ← Array.index_usize s31 2#usize
+    let i106 ← lift (core.num.U64.rotate_left i105 62#u32)
+    let s32 ← Array.update s31 20#usize i106
+    let i107 ← Array.index_usize s32 12#usize
+    let i108 ← lift (core.num.U64.rotate_left i107 43#u32)
+    let s33 ← Array.update s32 2#usize i108
+    let i109 ← Array.index_usize s33 13#usize
+    let i110 ← lift (core.num.U64.rotate_left i109 25#u32)
+    let s34 ← Array.update s33 12#usize i110
+    let i111 ← Array.index_usize s34 19#usize
+    let i112 ← lift (core.num.U64.rotate_left i111 8#u32)
+    let s35 ← Array.update s34 13#usize i112
+    let i113 ← Array.index_usize s35 23#usize
+    let i114 ← lift (core.num.U64.rotate_left i113 56#u32)
+    let s36 ← Array.update s35 19#usize i114
+    let i115 ← Array.index_usize s36 15#usize
+    let i116 ← lift (core.num.U64.rotate_left i115 41#u32)
+    let s37 ← Array.update s36 23#usize i116
+    let i117 ← Array.index_usize s37 4#usize
+    let i118 ← lift (core.num.U64.rotate_left i117 27#u32)
+    let s38 ← Array.update s37 15#usize i118
+    let i119 ← Array.index_usize s38 24#usize
+    let i120 ← lift (core.num.U64.rotate_left i119 14#u32)
+    let s39 ← Array.update s38 4#usize i120
+    let i121 ← Array.index_usize s39 21#usize
+    let i122 ← lift (core.num.U64.rotate_left i121 2#u32)
+    let s40 ← Array.update s39 24#usize i122
+    let i123 ← Array.index_usize s40 8#usize
+    let i124 ← lift (core.num.U64.rotate_left i123 55#u32)
+    let s41 ← Array.update s40 21#usize i124
+    let i125 ← Array.index_usize s41 16#usize
+    let i126 ← lift (core.num.U64.rotate_left i125 45#u32)
+    let s42 ← Array.update s41 8#usize i126
+    let i127 ← Array.index_usize s42 5#usize
+    let i128 ← lift (core.num.U64.rotate_left i127 36#u32)
+    let s43 ← Array.update s42 16#usize i128
+    let i129 ← Array.index_usize s43 3#usize
+    let i130 ← lift (core.num.U64.rotate_left i129 28#u32)
+    let s44 ← Array.update s43 5#usize i130
+    let i131 ← Array.index_usize s44 18#usize
+    let i132 ← lift (core.num.U64.rotate_left i131 21#u32)
+    let s45 ← Array.update s44 3#usize i132
+    let i133 ← Array.index_usize s45 17#usize
+    let i134 ← lift (core.num.U64.rotate_left i133 15#u32)
+    let s46 ← Array.update s45 18#usize i134
+    let i135 ← Array.index_usize s46 11#usize
+    let i136 ← lift (core.num.U64.rotate_left i135 10#u32)
+    let s47 ← Array.update s46 17#usize i136
+    let i137 ← Array.index_usize s47 7#usize
+    let i138 ← lift (core.num.U64.rotate_left i137 6#u32)
+    let s48 ← Array.update s47 11#usize i138
+    let i139 ← Array.index_usize s48 10#usize
+    let i140 ← lift (core.num.U64.rotate_left i139 3#u32)
+    let s49 ← Array.update s48 7#usize i140
+    let i141 ← lift (core.num.U64.rotate_left t 1#u32)
+    let a ← Array.update s49 10#usize i141
+    let s50 ← keccak.keccak_f_loop0_loop0 a 0#usize
+    let i142 ← Array.index_usize s50 0#usize
+    let i143 ← lift (i142 ^^^ rc)
+    let a1 ← Array.update s50 0#usize i143
+    let round1 ← round + 1#usize
+    ok (cont (a1, round1))
+  else ok (done s)
+
+/-- [leansphincs::keccak::keccak_f]: loop 0:
+    Source: 'src/keccak.rs', lines 22:4-104:5 -/
+@[rust_loop]
+def keccak.keccak_f_loop0
+  (s : Array Std.U64 25#usize) (round : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  loop
+    (fun (s1, round1) => keccak.keccak_f_loop0.body s1 round1)
+    (s, round)
+
+/-- [leansphincs::keccak::keccak_f]:
+    Source: 'src/keccak.rs', lines 19:0-106:1 -/
+@[reducible]
+def keccak.keccak_f
+  (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  keccak.keccak_f_loop0 state 0#usize
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::digest]:
+    Source: 'src/keccak.rs', lines 173:4-180:5 -/
+def keccak.Sponge.digest
+  (L : Std.Usize) (self : keccak.Sponge) :
+  Result ((Array Std.U8 L) × keccak.Sponge)
+  := do
+  massert (L <= 32#usize)
+  let self1 ← keccak.Sponge.finish self 1#u8
+  let a ← keccak.keccak_f self1.state
+  let out := Array.repeat L 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s1 ← keccak.squeeze_block a s
+  let out1 := to_slice_mut_back s1
+  ok (out1, { self1 with state := a })
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb]: loop body 0:
+    Source: 'src/keccak.rs', lines 149:8-159:9 -/
+@[rust_loop_body]
+def keccak.Sponge.absorb_loop.body
+  (self : keccak.Sponge) (part : Slice Std.U8) :
+  Result (ControlFlow (keccak.Sponge × (Slice Std.U8)) keccak.Sponge)
+  := do
+  let b ← core.slice.Slice.is_empty part
+  if b
+  then ok (done self)
+  else
+    let i := Slice.len part
+    let i1 ← keccak.RATE - self.at
+    let i2 ← lift (core.cmp.impls.OrdUsize.min i i1)
+    let (now, later) ← core.slice.Slice.split_at part i2
+    let i3 := Slice.len now
+    let i4 ← self.at + i3
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) self.block
+        { start := self.at, «end» := i4 }
+    let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s now
+    let i5 := Slice.len now
+    let i6 ← self.at + i5
+    if i6 = keccak.RATE
+    then
+      let a := index_mut_back s1
+      let a1 ← keccak.xor_block self.state a
+      let a2 ← keccak.keccak_f a1
+      ok (cont ({ state := a2, block := a, «at» := 0#usize }, later))
+    else
+      let a := index_mut_back s1
+      ok (cont ({ self with block := a, «at» := i6 }, later))
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb]: loop 0:
+    Source: 'src/keccak.rs', lines 149:8-159:9 -/
+@[rust_loop]
+def keccak.Sponge.absorb_loop
+  (self : keccak.Sponge) (part : Slice Std.U8) : Result keccak.Sponge := do
+  loop
+    (fun (self1, part1) => keccak.Sponge.absorb_loop.body self1 part1)
+    (self, part)
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb]:
+    Source: 'src/keccak.rs', lines 148:4-160:5 -/
+@[reducible]
+def keccak.Sponge.absorb
+  (self : keccak.Sponge) (part : Slice Std.U8) : Result keccak.Sponge := do
+  keccak.Sponge.absorb_loop self part
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::new]:
+    Source: 'src/keccak.rs', lines 139:4-145:5 -/
+def keccak.Sponge.new : Result keccak.Sponge := do
+  let a := Array.repeat 25#usize 0#u64
+  let a1 := Array.repeat 136#usize 0#u8
+  ok { state := a, block := a1, «at» := 0#usize }
+
+/-- [leansphincs::keccak::keccak256]:
+    Source: 'src/keccak.rs', lines 194:0-202:1
+    Visibility: public -/
+def keccak.keccak256
+  (L : Std.Usize) (first : Slice Std.U8) (second : Slice Std.U8)
+  (third : Slice Std.U8) (fourth : Slice Std.U8) (fifth : Slice Std.U8) :
+  Result (Array Std.U8 L)
+  := do
+  let sponge ← keccak.Sponge.new
+  let sponge1 ← keccak.Sponge.absorb sponge first
+  let sponge2 ← keccak.Sponge.absorb sponge1 second
+  let sponge3 ← keccak.Sponge.absorb sponge2 third
+  let sponge4 ← keccak.Sponge.absorb sponge3 fourth
+  let sponge5 ← keccak.Sponge.absorb sponge4 fifth
+  let (a, _) ← keccak.Sponge.digest L sponge5
+  ok a
+
+/-- [leansphincs::hash::th]:
+    Source: 'src/hash.rs', lines 37:0-39:1
+    Visibility: public -/
+def hash.th
+  (p : Array Std.U8 18#usize) (adrs : Array Std.U8 22#usize) (x : Slice Std.U8)
+  :
+  Result (Array Std.U8 18#usize)
+  := do
+  let s ← lift (Array.to_slice p)
+  let s1 ← lift (Array.to_slice adrs)
+  let s2 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  keccak.keccak256 18#usize s s1 x s2 s3
+
 /-- [leansphincs::hash::Position]
     Source: 'src/hash.rs', lines 48:0-53:1
     Visibility: public -/
@@ -77,6 +694,35 @@ structure hash.Position where
   layer : Std.Usize
   tree : Std.Usize
   leaf : Std.Usize
+
+/-- [leansphincs::hash::{leansphincs::hash::Position<'_0>}::adrs]:
+    Source: 'src/hash.rs', lines 56:4-58:5
+    Visibility: public -/
+def hash.Position.adrs
+  (self : hash.Position) (typ : Std.U8) (word2 : Std.Usize) (word3 : Std.Usize)
+  :
+  Result (Array Std.U8 22#usize)
+  := do
+  hash.adrs self.layer self.tree typ self.leaf word2 word3
+
+/-- [leansphincs::hash::{leansphincs::hash::Position<'_0>}::th]:
+    Source: 'src/hash.rs', lines 60:4-62:5
+    Visibility: public -/
+def hash.Position.th
+  (self : hash.Position) (typ : Std.U8) (word2 : Std.Usize) (word3 : Std.Usize)
+  (x : Slice Std.U8) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let a ← hash.Position.adrs self typ word2 word3
+  hash.th self.p a x
+
+/-- [leansphincs::Error]
+    Source: 'src/lib.rs', lines 35:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive Error where
+| InvalidSignature : Error
+| SearchExhausted : Error
 
 /-- [leansphincs::params::N]
     Source: 'src/params.rs', lines 1:0-1:24
@@ -181,8 +827,648 @@ def params.FRAME : Array Std.U8 42#usize :=
     52#u8, 48#u8
     ]
 
+/-- [leansphincs::verify::read]:
+    Source: 'src/verify.rs', lines 11:0-15:1 -/
+def verify.read
+  (L : Std.Usize) (bytes : Slice Std.U8) : Result (Array Std.U8 L) := do
+  let out := Array.repeat L 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s bytes
+  ok (to_slice_mut_back s1)
+
+/-- [leansphincs::verify::chain]: loop body 0:
+    Source: 'src/verify.rs', lines 18:4-21:5
+    Visibility: public -/
+@[rust_loop_body]
+def verify.chain_loop.body
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (i3 : Std.Usize) (stop : Std.Usize) (value : Array Std.U8 18#usize)
+  (start : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 18#usize) × Std.Usize) (Array Std.U8
+    18#usize))
+  := do
+  if start < stop
+  then
+    let s ← lift (Array.to_slice value)
+    let value1 ←
+      hash.Position.th { p := a, layer := i, tree := i1, leaf := i2 }
+        hash.CHAIN i3 start s
+    let start1 ← start + 1#usize
+    ok (cont (value1, start1))
+  else ok (done value)
+
+/-- [leansphincs::verify::chain]: loop 0:
+    Source: 'src/verify.rs', lines 18:4-21:5
+    Visibility: public -/
+@[rust_loop]
+def verify.chain_loop
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (i3 : Std.Usize) (value : Array Std.U8 18#usize) (start : Std.Usize)
+  (stop : Std.Usize) :
+  Result (Array Std.U8 18#usize)
+  := do
+  loop
+    (fun (value1, start1) => verify.chain_loop.body a i i1 i2 i3 stop value1
+      start1)
+    (value, start)
+
+/-- [leansphincs::verify::chain]:
+    Source: 'src/verify.rs', lines 17:0-23:1
+    Visibility: public -/
+@[reducible]
+def verify.chain
+  («at» : hash.Position) (i : Std.Usize) (value : Array Std.U8 18#usize)
+  (start : Std.Usize) (stop : Std.Usize) :
+  Result (Array Std.U8 18#usize)
+  := do
+  verify.chain_loop «at».p «at».layer «at».tree «at».leaf i value start
+    stop
+
+/-- [leansphincs::verify::digits_from_hash]: loop body 0:
+    Source: 'src/verify.rs', lines 29:4-34:5
+    Visibility: public -/
+@[rust_loop_body]
+def verify.digits_from_hash_loop.body
+  (h : Array Std.U8 18#usize) (x : Array Std.Usize 36#usize) (sum : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.Usize 36#usize) × Std.Usize × Std.Usize)
+    ((Array Std.Usize 36#usize) × Std.Usize))
+  := do
+  if i < params.V
+  then
+    let i1 ← i / 2#usize
+    let i2 ← Array.index_usize h i1
+    let i3 ← i % 2#usize
+    let i4 ← 4#usize * i3
+    let i5 ← 4#usize - i4
+    let i6 ← i2 >>> i5
+    let i7 ← lift (i6 &&& 15#u8)
+    let digit ← lift (core.convert.num.FromUsizeU8.from i7)
+    let a ← Array.update x i digit
+    let sum1 ← sum + digit
+    let i8 ← i + 1#usize
+    ok (cont (a, sum1, i8))
+  else ok (done (x, sum))
+
+/-- [leansphincs::verify::digits_from_hash]: loop 0:
+    Source: 'src/verify.rs', lines 29:4-34:5
+    Visibility: public -/
+@[rust_loop]
+def verify.digits_from_hash_loop
+  (h : Array Std.U8 18#usize) (x : Array Std.Usize 36#usize) (sum : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Array Std.Usize 36#usize) × Std.Usize)
+  := do
+  loop
+    (fun (x1, sum1, i1) => verify.digits_from_hash_loop.body h x1 sum1 i1)
+    (x, sum, i)
+
+/-- [leansphincs::verify::digits_from_hash]:
+    Source: 'src/verify.rs', lines 25:0-36:1
+    Visibility: public -/
+def verify.digits_from_hash
+  (h : Array Std.U8 18#usize) :
+  Result (Option (Array Std.Usize 36#usize))
+  := do
+  let x := Array.repeat 36#usize 0#usize
+  let (x1, sum) ← verify.digits_from_hash_loop h x 0#usize 0#usize
+  if sum = params.T
+  then ok (some x1)
+  else ok none
+
+/-- [leansphincs::verify::digits]:
+    Source: 'src/verify.rs', lines 38:0-41:1 -/
+def verify.digits
+  («at» : hash.Position) (m : Array Std.U8 18#usize) (counter : Slice Std.U8)
+  :
+  Result (Option (Array Std.Usize 36#usize))
+  := do
+  let s ← lift (Array.to_slice «at».p)
+  let a ← hash.Position.adrs «at» hash.ENCODING 0#usize 0#usize
+  let s1 ← lift (Array.to_slice a)
+  let s2 ← lift (Array.to_slice m)
+  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  let h ← keccak.keccak256 18#usize s s1 s2 counter s3
+  verify.digits_from_hash h
+
+/-- [leansphincs::verify::wots_pk_from_sig]: loop body 0:
+    Source: 'src/verify.rs', lines 48:4-53:5 -/
+@[rust_loop_body]
+def verify.wots_pk_from_sig_loop.body
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (values : Slice Std.U8) (x : Array Std.Usize 36#usize)
+  (ends : Array Std.U8 648#usize) (i3 : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 648#usize) × Std.Usize) (Array Std.U8
+    648#usize))
+  := do
+  if i3 < params.V
+  then
+    let «from» ← i3 * params.N
+    let i4 ← «from» + params.N
+    let s ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Std.U8) values { start := «from», «end» := i4 }
+    let a1 ← verify.read 18#usize s
+    let i5 ← Array.index_usize x i3
+    let i6 ← params.W - 1#usize
+    let «end» ←
+      verify.chain { p := a, layer := i, tree := i1, leaf := i2 } i3 a1 i5 i6
+    let (s1, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) ends
+        { start := «from», «end» := i4 }
+    let s2 ← lift (Array.to_slice «end»)
+    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+    let i7 ← i3 + 1#usize
+    let ends1 := index_mut_back s3
+    ok (cont (ends1, i7))
+  else ok (done ends)
+
+/-- [leansphincs::verify::wots_pk_from_sig]: loop 0:
+    Source: 'src/verify.rs', lines 48:4-53:5 -/
+@[rust_loop]
+def verify.wots_pk_from_sig_loop
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (values : Slice Std.U8) (x : Array Std.Usize 36#usize)
+  (ends : Array Std.U8 648#usize) (i3 : Std.Usize) :
+  Result (Array Std.U8 648#usize)
+  := do
+  loop
+    (fun (ends1, i4) => verify.wots_pk_from_sig_loop.body a i i1 i2 values x
+      ends1 i4)
+    (ends, i3)
+
+/-- [leansphincs::verify::wots_pk_from_sig]:
+    Source: 'src/verify.rs', lines 43:0-55:1 -/
+def verify.wots_pk_from_sig
+  («at» : hash.Position) (m : Array Std.U8 18#usize) (sig : Slice Std.U8) :
+  Result (Option (Array Std.U8 18#usize))
+  := do
+  let (counter, values) ← core.slice.Slice.split_at sig 4#usize
+  let o ← verify.digits «at» m counter
+  match o with
+  | none => ok none
+  | some x =>
+    let ends := Array.repeat 648#usize 0#u8
+    let ends1 ←
+      verify.wots_pk_from_sig_loop «at».p «at».layer «at».tree
+        «at».leaf values x ends 0#usize
+    let s ← lift (Array.to_slice ends1)
+    let a ← hash.Position.th «at» hash.WOTS_PK 0#usize 0#usize s
+    ok (some a)
+
+/-- [leansphincs::verify::tree_node::{closure}]
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+def verify.tree_node.closure := Array Std.U8 18#usize × Std.Usize × Std.Usize
+
+/-- [leansphincs::verify::tree_node]:
+    Source: 'src/verify.rs', lines 57:0-59:1
+    Visibility: public -/
+def verify.tree_node
+  (p : Array Std.U8 18#usize) (layer : Std.Usize) (tree : Std.Usize) :
+  Result verify.tree_node.closure
+  := do
+  ok (p, layer, tree)
+
+/-- [leansphincs::verify::tree_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call]:
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+  (c : verify.tree_node.closure)
+  (tupled_args : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let (a, i, i1) := c
+  let (z, i2, x) := tupled_args
+  let a1 ← hash.adrs i i1 hash.TREE 0#usize z i2
+  hash.th a a1 x
+
+/-- [leansphincs::verify::tree_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+  (state : verify.tree_node.closure)
+  (args : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result ((Array Std.U8 18#usize) × verify.tree_node.closure)
+  := do
+  let a ←
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+      state args
+  ok (a, state)
+
+/-- [leansphincs::verify::tree_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call_once]:
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
+  (c : verify.tree_node.closure)
+  (t : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let (a, _) ←
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+      c t
+  ok a
+
+/-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+@[reducible]
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.FnOnce verify.tree_node.closure (Std.Usize × Std.Usize
+  × (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  call_once :=
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
+}
+
+/-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+@[reducible]
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.FnMut verify.tree_node.closure (Std.Usize × Std.Usize ×
+  (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  FnOnceInst :=
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
+  call_mut :=
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+}
+
+/-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 58:4-58:62 -/
+@[reducible]
+def
+  verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.Fn verify.tree_node.closure (Std.Usize × Std.Usize ×
+  (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  FnMutInst :=
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
+  call :=
+    verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+}
+
+/-- [leansphincs::verify::climb]: loop body 0:
+    Source: 'src/verify.rs', lines 63:4-75:5 -/
+@[rust_loop_body]
+def verify.climb_loop.body
+  {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst :
+  core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
+  Std.U8 18#usize)) (node : T0) (index : Std.Usize) (path : Slice Std.U8)
+  (value : Array Std.U8 18#usize) (z : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 18#usize) × Std.Usize) (Array Std.U8
+    18#usize))
+  := do
+  let i := Slice.len path
+  let i1 ← i / params.N
+  if z < i1
+  then
+    let i2 ← z * params.N
+    let i3 ← i2 + params.N
+    let sibling ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Std.U8) path { start := i2, «end» := i3 }
+    let children := Array.repeat 36#usize 0#u8
+    let i4 ← index >>> z
+    let i5 ← lift (i4 &&& 1#usize)
+    let children1 ←
+      if i5 = 0#usize
+      then
+        do
+        let (s, index_mut_back) ←
+          core.array.Array.index_mut (core.ops.index.IndexMutSlice
+            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) children
+            { «end» := params.N }
+        let s1 ← lift (Array.to_slice value)
+        let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+        let children2 := index_mut_back s2
+        let (s3, index_mut_back1) ←
+          core.array.Array.index_mut (core.ops.index.IndexMutSlice
+            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) children2
+            { start := params.N }
+        let s4 ←
+          core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 sibling
+        ok (index_mut_back1 s4)
+      else
+        do
+        let (s, index_mut_back) ←
+          core.array.Array.index_mut (core.ops.index.IndexMutSlice
+            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) children
+            { «end» := params.N }
+        let s1 ←
+          core.slice.Slice.copy_from_slice core.marker.CopyU8 s sibling
+        let children2 := index_mut_back s1
+        let (s2, index_mut_back1) ←
+          core.array.Array.index_mut (core.ops.index.IndexMutSlice
+            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) children2
+            { start := params.N }
+        let s3 ← lift (Array.to_slice value)
+        let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
+        ok (index_mut_back1 s4)
+    let z1 ← z + 1#usize
+    let i6 ← index >>> z1
+    let s ← lift (Array.to_slice children1)
+    let value1 ←
+      coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst.call node
+        (z1, i6, s)
+    ok (cont (value1, z1))
+  else ok (done value)
+
+/-- [leansphincs::verify::climb]: loop 0:
+    Source: 'src/verify.rs', lines 63:4-75:5 -/
+@[rust_loop]
+def verify.climb_loop
+  {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst :
+  core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
+  Std.U8 18#usize)) (node : T0) (value : Array Std.U8 18#usize)
+  (index : Std.Usize) (path : Slice Std.U8) (z : Std.Usize) :
+  Result (Array Std.U8 18#usize)
+  := do
+  loop
+    (fun (value1, z1) => verify.climb_loop.body
+      coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst node index
+      path value1 z1)
+    (value, z)
+
+/-- [leansphincs::verify::climb]:
+    Source: 'src/verify.rs', lines 61:0-77:1 -/
+@[reducible]
+def verify.climb
+  {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeShared0SliceU8ArrayU818Inst
+  : core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
+  Std.U8 18#usize)) (node : T0) (value : Array Std.U8 18#usize)
+  (index : Std.Usize) (path : Slice Std.U8) :
+  Result (Array Std.U8 18#usize)
+  := do
+  verify.climb_loop
+    coreopsfunctionFnT0TupleUsizeUsizeShared0SliceU8ArrayU818Inst node value
+    index path 0#usize
+
+/-- [leansphincs::verify::fors_node::{closure}]
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+def verify.fors_node.closure := hash.Position × Std.Usize
+
+/-- [leansphincs::verify::fors_node]:
+    Source: 'src/verify.rs', lines 79:0-81:1 -/
+def verify.fors_node
+  («at» : hash.Position) (c : Std.Usize) :
+  Result verify.fors_node.closure
+  := do
+  ok («at», c)
+
+/-- [leansphincs::verify::fors_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call]:
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+  (c : verify.fors_node.closure)
+  (tupled_args : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let (p, i) := c
+  let (z, i1, x) := tupled_args
+  let i2 ← params.A - z
+  let i3 ← i <<< i2
+  let i4 ← i3 + i1
+  hash.Position.th p hash.FORS_TREE z i4 x
+
+/-- [leansphincs::verify::fors_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+  (state : verify.fors_node.closure)
+  (args : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result ((Array Std.U8 18#usize) × verify.fors_node.closure)
+  := do
+  let a ←
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+      state args
+  ok (a, state)
+
+/-- [leansphincs::verify::fors_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call_once]:
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
+  (c : verify.fors_node.closure)
+  (t : (Std.Usize × Std.Usize × (Slice Std.U8))) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let (a, _) ←
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+      c t
+  ok a
+
+/-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+@[reducible]
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.FnOnce verify.fors_node.closure (Std.Usize × Std.Usize
+  × (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  call_once :=
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
+}
+
+/-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+@[reducible]
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.FnMut verify.fors_node.closure (Std.Usize × Std.Usize ×
+  (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  FnOnceInst :=
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
+  call_mut :=
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
+}
+
+/-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 80:4-80:61 -/
+@[reducible]
+def
+  verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+  : core.ops.function.Fn verify.fors_node.closure (Std.Usize × Std.Usize ×
+  (Slice Std.U8)) (Array Std.U8 18#usize) := {
+  FnMutInst :=
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
+  call :=
+    verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+}
+
+/-- [leansphincs::verify::fors_pk_from_sig]: loop body 0:
+    Source: 'src/verify.rs', lines 86:4-95:5 -/
+@[rust_loop_body]
+def verify.fors_pk_from_sig_loop.body
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (indices : Array Std.Usize 16#usize) (sig : Slice Std.U8)
+  (roots : Array Std.U8 288#usize) (c : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 288#usize) × Std.Usize) (Array Std.U8
+    288#usize))
+  := do
+  if c < params.K
+  then
+    let node ←
+      verify.fors_node { p := a, layer := i, tree := i1, leaf := i2 } c
+    let s ← Array.index_usize indices c
+    let i3 ← params.OPENING_LEN
+    let «from» ← c * i3
+    let i4 ← «from» + i3
+    let s1 ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Std.U8) sig { start := «from», «end» := i4 }
+    let (secret, path) ← core.slice.Slice.split_at s1 params.N
+    let leaf ←
+      verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
+        node (0#usize, s, secret)
+    let root ←
+      verify.climb
+        verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+        node leaf s path
+    let i5 ← c * params.N
+    let i6 ← i5 + params.N
+    let (s2, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) roots
+        { start := i5, «end» := i6 }
+    let s3 ← lift (Array.to_slice root)
+    let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
+    let c1 ← c + 1#usize
+    let roots1 := index_mut_back s4
+    ok (cont (roots1, c1))
+  else ok (done roots)
+
+/-- [leansphincs::verify::fors_pk_from_sig]: loop 0:
+    Source: 'src/verify.rs', lines 86:4-95:5 -/
+@[rust_loop]
+def verify.fors_pk_from_sig_loop
+  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
+  (indices : Array Std.Usize 16#usize) (sig : Slice Std.U8)
+  (roots : Array Std.U8 288#usize) (c : Std.Usize) :
+  Result (Array Std.U8 288#usize)
+  := do
+  loop
+    (fun (roots1, c1) => verify.fors_pk_from_sig_loop.body a i i1 i2 indices
+      sig roots1 c1)
+    (roots, c)
+
+/-- [leansphincs::verify::fors_pk_from_sig]:
+    Source: 'src/verify.rs', lines 83:0-97:1 -/
+def verify.fors_pk_from_sig
+  («at» : hash.Position) (indices : Array Std.Usize 16#usize)
+  (sig : Slice Std.U8) :
+  Result (Array Std.U8 18#usize)
+  := do
+  let roots := Array.repeat 288#usize 0#u8
+  let roots1 ←
+    verify.fors_pk_from_sig_loop «at».p «at».layer «at».tree «at».leaf
+      indices sig roots 0#usize
+  let s ← lift (Array.to_slice roots1)
+  hash.Position.th «at» hash.FORS_ROOTS 0#usize 0#usize s
+
+/-- [leansphincs::verify::bits]: loop body 0:
+    Source: 'src/verify.rs', lines 102:4-105:5 -/
+@[rust_loop_body]
+def verify.bits_loop.body
+  (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 ← «from» + count
+  if i < i1
+  then
+    let i2 ← n <<< 1#i32
+    let i3 ← i / 8#usize
+    let i4 ← Array.index_usize d i3
+    let i5 ← i % 8#usize
+    let i6 ← 7#usize - i5
+    let i7 ← i4 >>> i6
+    let i8 ← lift (i7 &&& 1#u8)
+    let i9 ← lift (core.convert.num.FromUsizeU8.from i8)
+    let n1 ← lift (i2 ||| i9)
+    let i10 ← i + 1#usize
+    ok (cont (n1, i10))
+  else ok (done n)
+
+/-- [leansphincs::verify::bits]: loop 0:
+    Source: 'src/verify.rs', lines 102:4-105:5 -/
+@[rust_loop]
+def verify.bits_loop
+  (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => verify.bits_loop.body d «from» count n1 i1)
+    (n, i)
+
+/-- [leansphincs::verify::bits]:
+    Source: 'src/verify.rs', lines 99:0-107:1 -/
+@[reducible]
+def verify.bits
+  (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize) :
+  Result Std.Usize
+  := do
+  verify.bits_loop d «from» count 0#usize «from»
+
+/-- [leansphincs::verify::parse_digest]: loop body 0:
+    Source: 'src/verify.rs', lines 117:4-120:5 -/
+@[rust_loop_body]
+def verify.parse_digest_loop.body
+  (d : Array Std.U8 24#usize) (indices : Array Std.Usize 16#usize)
+  (c : Std.Usize) :
+  Result (ControlFlow ((Array Std.Usize 16#usize) × Std.Usize) (Array
+    Std.Usize 16#usize))
+  := do
+  if c < params.K
+  then
+    let i ← params.A * c
+    let i1 ← verify.bits d i params.A
+    let a ← Array.update indices c i1
+    let c1 ← c + 1#usize
+    ok (cont (a, c1))
+  else ok (done indices)
+
+/-- [leansphincs::verify::parse_digest]: loop 0:
+    Source: 'src/verify.rs', lines 117:4-120:5 -/
+@[rust_loop]
+def verify.parse_digest_loop
+  (d : Array Std.U8 24#usize) (indices : Array Std.Usize 16#usize)
+  (c : Std.Usize) :
+  Result (Array Std.Usize 16#usize)
+  := do
+  loop
+    (fun (indices1, c1) => verify.parse_digest_loop.body d indices1 c1)
+    (indices, c)
+
+/-- [leansphincs::verify::parse_digest]:
+    Source: 'src/verify.rs', lines 114:0-122:1 -/
+def verify.parse_digest
+  (d : Array Std.U8 24#usize) :
+  Result (Std.Usize × (Array Std.Usize 16#usize))
+  := do
+  let indices := Array.repeat 16#usize 0#usize
+  let indices1 ← verify.parse_digest_loop d indices 0#usize
+  let i ← verify.bits d 161#usize 23#usize
+  let i1 ← i <<< 5#i32
+  let i2 ← verify.bits d 187#usize 5#usize
+  let i3 ← lift (i1 ||| i2)
+  ok (i3, indices1)
+
+/-- [leansphincs::verify::digest]:
+    Source: 'src/verify.rs', lines 110:0-112:1
+    Visibility: public -/
+def verify.digest
+  (r : Array Std.U8 18#usize) (p : Array Std.U8 18#usize)
+  (root : Array Std.U8 18#usize) (m : Array Std.U8 36#usize) :
+  Result (Std.Usize × (Array Std.Usize 16#usize))
+  := do
+  let s ← lift (Array.to_slice r)
+  let s1 ← lift (Array.to_slice p)
+  let s2 ← lift (Array.to_slice root)
+  let s3 ← lift (Array.to_slice params.FRAME)
+  let s4 ← lift (Array.to_slice m)
+  let a ← keccak.keccak256 24#usize s s1 s2 s3 s4
+  verify.parse_digest a
+
 /-- [leansphincs::verify::position::OFFSETS]
-    Source: 'src/verify.rs', lines 75:4-75:70 -/
+    Source: 'src/verify.rs', lines 125:4-125:70 -/
 @[global_simps, irreducible]
 def verify.position.OFFSETS : Result (Array Std.Usize 3#usize) := do
   let i ← Array.index_usize params.LAYERS 0#usize
@@ -191,7 +1477,7 @@ def verify.position.OFFSETS : Result (Array Std.Usize 3#usize) := do
   ok (Array.make 3#usize [ 0#usize, i, i2 ])
 
 /-- [leansphincs::verify::position]:
-    Source: 'src/verify.rs', lines 74:0-83:1
+    Source: 'src/verify.rs', lines 124:0-133:1
     Visibility: public -/
 def verify.position
   (p : Array Std.U8 18#usize) (index : Std.Usize) (layer : Std.Usize) :
@@ -205,5 +1491,251 @@ def verify.position
   let i3 ← 1#usize <<< i1
   let i4 ← e % i3
   ok { p, layer, tree := i2, leaf := i4 }
+
+/-- [leansphincs::verify::VerifyingKey]
+    Source: 'src/verify.rs', lines 143:0-146:1
+    Visibility: public -/
+structure verify.VerifyingKey where
+  p : Array Std.U8 18#usize
+  root : Array Std.U8 18#usize
+
+/-- [leansphincs::verify::{impl core::clone::Clone for leansphincs::verify::VerifyingKey}::clone]:
+    Source: 'src/verify.rs', lines 142:9-142:14
+    Visibility: public -/
+def verify.VerifyingKey.Insts.CoreCloneClone.clone
+  (self : verify.VerifyingKey) : Result verify.VerifyingKey := do
+  ok self
+
+/-- Trait implementation: [leansphincs::verify::{impl core::clone::Clone for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:9-142:14 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreCloneClone : core.clone.Clone
+  verify.VerifyingKey := {
+  clone := verify.VerifyingKey.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [leansphincs::verify::{impl core::marker::Copy for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:16-142:20 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreMarkerCopy : core.marker.Copy
+  verify.VerifyingKey := {
+  cloneInst := verify.VerifyingKey.Insts.CoreCloneClone
+}
+
+/-- [leansphincs::verify::{impl core::fmt::Debug for leansphincs::verify::VerifyingKey}::fmt]:
+    Source: 'src/verify.rs', lines 142:22-142:27
+    Visibility: public -/
+def verify.VerifyingKey.Insts.CoreFmtDebug.fmt
+  (self : verify.VerifyingKey) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ (Array.Insts.CoreFmtDebug 18#usize core.fmt.DebugU8) self.p
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared (Array.Insts.CoreFmtDebug 18#usize
+      core.fmt.DebugU8)) self.root
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "VerifyingKey p root")
+    dyn dyn1
+
+/-- Trait implementation: [leansphincs::verify::{impl core::fmt::Debug for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:22-142:27 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreFmtDebug : core.fmt.Debug verify.VerifyingKey
+  := {
+  fmt := verify.VerifyingKey.Insts.CoreFmtDebug.fmt
+}
+
+/-- [leansphincs::verify::{impl core::cmp::PartialEq<leansphincs::verify::VerifyingKey> for leansphincs::verify::VerifyingKey}::eq]:
+    Source: 'src/verify.rs', lines 142:29-142:38
+    Visibility: public -/
+def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey.eq
+  (self : verify.VerifyingKey) (other : verify.VerifyingKey) :
+  Result Bool
+  := do
+  let b ←
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 self.p other.p
+  if b
+  then
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 self.root
+      other.root
+  else ok false
+
+/-- Trait implementation: [leansphincs::verify::{impl core::cmp::PartialEq<leansphincs::verify::VerifyingKey> for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:29-142:38 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey : core.cmp.PartialEq
+  verify.VerifyingKey verify.VerifyingKey := {
+  eq := verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey.eq
+}
+
+/-- Trait implementation: [leansphincs::verify::{impl core::marker::StructuralPartialEq for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:29-142:38 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq verify.VerifyingKey := {
+}
+
+/-- [leansphincs::verify::{impl core::cmp::Eq for leansphincs::verify::VerifyingKey}::assert_fields_are_eq]:
+    Source: 'src/verify.rs', lines 142:40-142:42
+    Visibility: public -/
+def verify.VerifyingKey.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : verify.VerifyingKey) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [leansphincs::verify::{impl core::cmp::Eq for leansphincs::verify::VerifyingKey}]
+    Source: 'src/verify.rs', lines 142:40-142:42 -/
+@[reducible]
+def verify.VerifyingKey.Insts.CoreCmpEq : core.cmp.Eq verify.VerifyingKey := {
+  partialEqInst := verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey
+  assert_fields_are_eq :=
+    verify.VerifyingKey.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes]:
+    Source: 'src/verify.rs', lines 151:4-157:5
+    Visibility: public -/
+def verify.VerifyingKey.from_bytes
+  (bytes : Array Std.U8 36#usize) : Result verify.VerifyingKey := do
+  let s ← lift (Array.to_slice bytes)
+  let (p, root) ← core.slice.Slice.split_at s params.N
+  let a ← verify.read 18#usize p
+  let a1 ← verify.read 18#usize root
+  ok { p := a, root := a1 }
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}]
+    Source: 'src/verify.rs', lines 162:29-162:81 -/
+@[reducible]
+def verify.VerifyingKey.to_bytes.closure := verify.VerifyingKey
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'src/verify.rs', lines 162:29-162:81 -/
+def
+  verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
+  (c : verify.VerifyingKey.to_bytes.closure) (tupled_args : Std.Usize) :
+  Result (Std.U8 × verify.VerifyingKey.to_bytes.closure)
+  := do
+  if tupled_args < params.N
+  then let i ← Array.index_usize c.p tupled_args
+       ok (i, c)
+  else
+    let i ← tupled_args - params.N
+    let i1 ← Array.index_usize c.root i
+    ok (i1, c)
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}::call_once]:
+    Source: 'src/verify.rs', lines 162:29-162:81 -/
+def
+  verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
+  (c : verify.VerifyingKey.to_bytes.closure) (i : Std.Usize) :
+  Result Std.U8
+  := do
+  let (i1, _) ←
+    verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
+      c i
+  ok i1
+
+/-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 162:29-162:81 -/
+@[reducible]
+def
+  verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
+  : core.ops.function.FnOnce verify.VerifyingKey.to_bytes.closure Std.Usize
+  Std.U8 := {
+  call_once :=
+    verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
+}
+
+/-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}]
+    Source: 'src/verify.rs', lines 162:29-162:81 -/
+@[reducible]
+def verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
+  : core.ops.function.FnMut verify.VerifyingKey.to_bytes.closure Std.Usize
+  Std.U8 := {
+  FnOnceInst :=
+    verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
+  call_mut :=
+    verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
+}
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes]:
+    Source: 'src/verify.rs', lines 161:4-163:5
+    Visibility: public -/
+def verify.VerifyingKey.to_bytes
+  (self : verify.VerifyingKey) : Result (Array Std.U8 36#usize) := do
+  core.array.from_fn 36#usize
+    verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
+    self
+
+/-- [leansphincs::verify::verify_layer]:
+    Source: 'src/verify.rs', lines 194:0-201:1 -/
+def verify.verify_layer
+  (p : Array Std.U8 18#usize) (index : Std.Usize) (layer : Std.Usize)
+  (m : Array Std.U8 18#usize) (sig : Slice Std.U8) :
+  Result (Option (Array Std.U8 18#usize))
+  := do
+  let «at» ← verify.position p index layer
+  let i ← params.WOTS_LEN
+  let (wots, path) ← core.slice.Slice.split_at sig i
+  let o ← verify.wots_pk_from_sig «at» m wots
+  match o with
+  | none => ok none
+  | some pk =>
+    let c ← verify.tree_node p layer «at».tree
+    let a ←
+      verify.climb
+        verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+        c pk «at».leaf path
+    ok (some a)
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::root_from_sig]:
+    Source: 'src/verify.rs', lines 177:4-191:5 -/
+def verify.VerifyingKey.root_from_sig
+  (self : verify.VerifyingKey) (message : Array Std.U8 36#usize)
+  (signature : Array Std.U8 5646#usize) :
+  Result (Option (Array Std.U8 18#usize))
+  := do
+  let s ← lift (Array.to_slice signature)
+  let (r, rest) ← core.slice.Slice.split_at s params.N
+  let i ← params.FORS_LEN
+  let (fors, rest1) ← core.slice.Slice.split_at rest i
+  let a ← verify.read 18#usize r
+  let (index, indices) ← verify.digest a self.p self.root message
+  let p ← verify.position self.p index 0#usize
+  let m ← verify.fors_pk_from_sig p indices fors
+  let i1 ← Array.index_usize params.LAYERS 0#usize
+  let i2 ← i1 * params.N
+  let i3 ← params.WOTS_LEN
+  let i4 ← i3 + i2
+  let (s0, rest2) ← core.slice.Slice.split_at rest1 i4
+  let i5 ← Array.index_usize params.LAYERS 1#usize
+  let i6 ← i5 * params.N
+  let i7 ← i3 + i6
+  let (s1, s2) ← core.slice.Slice.split_at rest2 i7
+  let o ← verify.verify_layer self.p index 0#usize m s0
+  match o with
+  | none => ok none
+  | some m1 =>
+    let o1 ← verify.verify_layer self.p index 1#usize m1 s1
+    match o1 with
+    | none => ok none
+    | some m2 => verify.verify_layer self.p index 2#usize m2 s2
+
+/-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::verify]:
+    Source: 'src/verify.rs', lines 170:4-175:5
+    Visibility: public -/
+def verify.VerifyingKey.verify
+  (self : verify.VerifyingKey) (message : Array Std.U8 36#usize)
+  (signature : Array Std.U8 5646#usize) :
+  Result (core.result.Result Unit Error)
+  := do
+  let o ← verify.VerifyingKey.root_from_sig self message signature
+  match o with
+  | none => ok (core.result.Result.Err Error.InvalidSignature)
+  | some root =>
+    let b ←
+      core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 root self.root
+    if b
+    then ok (core.result.Result.Ok ())
+    else ok (core.result.Result.Err Error.InvalidSignature)
 
 end leansphincs

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Extract from the actual library with the verifier-only feature set.
+# Only the derived Rust Hash trait (unrelated to signature verification) is excluded.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -12,8 +12,8 @@ fi
 out=target/aeneas
 mkdir -p "$out"
 charon cargo --preset=aeneas --sysroot default --dest-file "$out/generated.llbc" \
-    --start-from crate::verify::position \
-    --start-from crate::hash::adrs \
+    --start-from crate::verify \
+    --exclude 'crate::verify::{impl core::hash::Hash for crate::verify::VerifyingKey}' \
     --start-from crate::params::SIGNATURE_LEN \
     --start-from crate::params::MESSAGE_LEN \
     --start-from crate::params::PUBLIC_KEY_LEN \
