@@ -28,8 +28,8 @@ lint:
 	$(PYTHON) -m py_compile fuzz/diff.py
 
 proof:
-	./proof/extract.sh --check
-	cd proof && lake build
+	./formal/extract.sh --check
+	cd formal && lake build
 
 fuzz:
 	@if [ "$(SPEC_DIR)" = "$(DEFAULT_SPEC_DIR)" ]; then \

@@ -142,8 +142,8 @@ jobs:
           mkdir aeneas
           tar -xzf aeneas.tar.gz -C aeneas
           echo "$PWD/aeneas" >> "$GITHUB_PATH"
-      - name: Compare regenerated Lean with proof/Generated.lean
-        run: ./proof/extract.sh --check
+      - name: Compare regenerated Lean with formal/Generated.lean
+        run: ./formal/extract.sh --check
 
   # Give Lean and Mathlib their own disk budget, separate from Charon's Rust nightly.
   lean:
@@ -153,7 +153,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: proof
+        working-directory: formal
     steps:
       - uses: actions/checkout@v7
       - name: Install Elan
@@ -171,13 +171,13 @@ jobs:
       - uses: actions/cache@v6
         id: dependencies
         with:
-          path: proof/.lake/packages
-          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/lakefile.toml', 'proof/lake-manifest.json') }}
+          path: formal/.lake/packages
+          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lakefile.toml', 'formal/lake-manifest.json') }}
       - name: Fetch Mathlib build artifacts
         if: steps.dependencies.outputs.cache-hit != 'true'
         run: lake exe cache get
       - name: Check end-to-end verifier equivalence
-        run: lake build Equivalence
+        run: lake build
 
   lint:
     name: fmt, clippy, and docs
