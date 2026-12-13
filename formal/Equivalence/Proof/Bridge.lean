@@ -69,7 +69,7 @@ theorem arrayFrom {T F α : Type} (f : T → α) (xs : List α) (n : Usize)
     simp_all
   simp_all [bytes, Spec.N]
 
-private theorem byte_inj (a b : U8) : a.val.toUInt8 = b.val.toUInt8 ↔ a = b := by
+theorem byte_inj (a b : U8) : a.val.toUInt8 = b.val.toUInt8 ↔ a = b := by
   rw [← UInt8.toNat_inj]
   simp [Nat.toUInt8]
   scalar_tac

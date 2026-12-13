@@ -145,7 +145,7 @@ fn sponge<'a>(suffix: u8, parts: &[impl Copy + Into<&'a [u8]>], mut out: &mut [u
         }
     }
     block[at..].fill(0);
-    block[at] = suffix;
+    block[at] ^= suffix;
     block[RATE - 1] ^= 0x80;
     xor_block(&mut state, &block);
     while !out.is_empty() {
@@ -184,7 +184,7 @@ fn keccak256_parts<'a, const L: usize>(parts: &[impl Copy + Into<&'a [u8]>]) -> 
             at += part.len();
         }
         block[at] = 0x01;
-        block[RATE - 1] ^= 0x80;
+        block[RATE - 1] |= 0x80;
         let mut state: State = [0; 25];
         xor_block(&mut state, &block);
         keccak_f(&mut state);

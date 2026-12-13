@@ -697,11 +697,13 @@ def keccak.sponge
       { start := «at» }
   let s1 ← core.slice.Slice.fill core.clone.CloneU8 s 0#u8
   let block2 := index_mut_back s1
-  let block3 ← Array.update block2 «at» suffix
-  let i ← keccak.RATE - 1#usize
-  let i1 ← Array.index_usize block3 i
-  let i2 ← lift (i1 ^^^ 128#u8)
-  let block4 ← Array.update block3 i i2
+  let i ← Array.index_usize block2 «at»
+  let i1 ← lift (i ^^^ suffix)
+  let block3 ← Array.update block2 «at» i1
+  let i2 ← keccak.RATE - 1#usize
+  let i3 ← Array.index_usize block3 i2
+  let i4 ← lift (i3 ^^^ 128#u8)
+  let block4 ← Array.update block3 i2 i4
   let state2 ← keccak.xor_block state1 block4
   let (out1, back) ← keccak.sponge_loop1 (fun s2 => s2) out state2
   ok (back out1)
@@ -803,7 +805,7 @@ def keccak.keccak256_parts
     let block2 ← Array.update block1 «at» 1#u8
     let i ← keccak.RATE - 1#usize
     let i1 ← Array.index_usize block2 i
-    let i2 ← lift (i1 ^^^ 128#u8)
+    let i2 ← lift (i1 ||| 128#u8)
     let block3 ← Array.update block2 i i2
     let state := Array.repeat 25#usize 0#u64
     let state1 ← keccak.xor_block state block3

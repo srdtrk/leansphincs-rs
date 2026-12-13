@@ -9,6 +9,17 @@ set_option maxHeartbeats 3000000
 open leanSphincs.Model leanSphincs.Keccak leansphincs.keccak
 
 
+/-- The suffix and final bit are written into the zero-filled tail of the block. -/
+theorem tailZero (b : Block) (n : Usize) (xs : Spec.Bytes) (hl : xs.length = n.val)
+    (hb : bytes b.val = xs ++ List.replicate (136-n.val) 0)
+    (i : Usize) (lo : n.val ≤ i.val) (hi : i.val < 136) :
+    b.val[i.val]'(by simpa using hi) = 0#u8 := by
+  have hz := congrArg (fun ys => ys[i.val]?) hb
+  rw [List.getElem?_append_right (by omega),List.getElem?_replicate] at hz
+  have h : i.val - xs.length < 136 - n.val := by omega
+  apply (byte_inj _ _).mp
+  simpa [h, bytes, hi] using hz
+
 theorem pad (b : Block) (n : Usize) (xs : Spec.Bytes) (hn : n.val < 136)
     (hl : xs.length = n.val) (hb : bytes b.val = xs ++ List.replicate (136-n.val) 0)
     (a1 : Block) (ha : a1 = b.set n 1#u8)

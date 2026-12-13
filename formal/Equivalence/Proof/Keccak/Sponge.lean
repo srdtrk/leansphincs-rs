@@ -60,7 +60,13 @@ theorem longHash (hx : XorCorrect) (hp : PermutationCorrect) (hq : SqueezeCorrec
       pending block1 «at» ++ List.replicate (136-«at».val) 0 := by
     rw [s_post2, s1_post1, s_post1, List.setSlice!]
     simp [pending,bytes, Nat.add_sub_of_le state1_post.le]
-  have hpad := pad _ _ _ state1_post hl hb _ block3_post _ i_post _ i1_post _ i2_post
+  have hz : i = 0#u8 := i_post.trans (tailZero _ _ _ hl hb _ le_rfl state1_post)
+  have hfirst : i1 = 1#u8 := by
+    apply U8.bv_eq_imp_eq
+    rw [i1_post1,hz]
+    rfl
+  rw [hfirst] at block3_post
+  have hpad := pad _ _ _ state1_post hl hb _ block3_post _ i2_post _ i3_post _ i4_post
   rw [initial] at state1_post1
   rw [out1_post, state2_post, block4_post, hpad, hash_run, ← state1_post1]
   simp only [process, List.append_nil,last _ _ (show (pending block1 «at»).length < 136 by omega)]
@@ -163,7 +169,16 @@ theorem hash_sponge (hx : XorCorrect) (hp : PermutationCorrect) (hq : SqueezeCor
     have hl := total_post ht
     step with pack parts hl
     step*
-    have hpad := pad _ _ _ (by omega) block1_post block1_post1 _ block2_post _ i_post _ i1_post _ i2_post
+    -- The suffix is 1 when it shares the final byte with the padding bit.
+    have hv : i1 = 0#u8 ∨ i1 = 1#u8 := by
+      simp only [i1_post,block2_post,Array.set_val_eq,List.getElem_set]
+      split
+      · exact Or.inr rfl
+      · exact Or.inl (tailZero _ _ _ block1_post block1_post1 _ (by omega) (by omega))
+    have hlast : i2.val = (i1 ^^^ 128#u8).val := by
+      rw [i2_post]
+      rcases hv with rfl | rfl <;> decide
+    have hpad := pad _ _ _ (by omega) block1_post block1_post1 _ block2_post _ i_post _ i1_post _ hlast
     have hs : s.length = n.val := by simp [Slice.length,s_post]
     rw [to_slice_mut_back_post, Array.from_slice_val _ _ (s1_post1.trans hs),s1_post,hs,
       state2_post,state1_post,initial,block3_post,hpad,hash_run,last _ _ hl]
