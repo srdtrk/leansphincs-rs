@@ -36,6 +36,20 @@ The theorem applies to the extracted verifier with default features disabled. It
 cover signing, key generation, other feature configurations, compiled machine code, timing,
 or side channels. Functional equivalence alone does not transfer the upstream security theorem.
 
+## Continuous integration
+
+The [CI workflow](../.github/workflows/ci.yml) runs two checks on every push and pull request.
+
+1. **Aeneas verifier model** regenerates the verifier from Rust and compares it byte for
+   byte with `proof/Generated.lean`. A mismatch fails the job and prints the diff.
+2. **Lean verifier equivalence** runs after the model matches. It rebuilds the model
+   and proofs, including the axiom check. Only Lake dependencies are cached, keyed by
+   the Lean toolchain, package configuration and manifest.
+
+Updating the generated file can fix a stale model. A change in verifier behavior
+must also satisfy the theorem. Changes outside the extracted code may leave the
+model unchanged.
+
 ## Reproduce
 
 With Git and Elan installed, check the committed translation from the repository root.
