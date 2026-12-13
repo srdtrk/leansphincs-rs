@@ -117,7 +117,11 @@ The extraction starts at the verifier module and omits the unrelated derived Rus
 and can reject at each one. The proof checks those iterations against the three
 explicit calls to `Spec.verifyLayer` in the upstream specification.
 
-The pinned Aeneas version models borrowed slice iterators and `core::array::from_fn`.
-The Rust code uses explicit slice copies where chunk adapters are unsupported and
-matches `Option` directly where `?` would introduce unmodeled trait calls. Private
-generic helpers let Aeneas translate the loops over Keccak input slices.
+The pinned Aeneas version models `chunks_exact` and `enumerate`. The
+[chunk proofs](Equivalence/Proof/Verifier/Chunks.lean) relate each iteration to
+the corresponding bytes in the input. WOTS, FORS and Merkle paths all have
+lengths divisible by the chunk size, so the iterator drops no trailing bytes.
+
+The verifier's local `try_some!` macro expands to a match because Aeneas lacks
+a model for `?` on `Option`. The generic Keccak helpers keep nested references
+out of the translated loops while preserving the `&[&[u8]]` interface.

@@ -21,38 +21,53 @@ def ends (pos : Position) (xs : List Nat) (values : Spec.Bytes) : List Spec.Byte
     run (Spec.chain (bytes pos.p.val) pos.layer.val pos.tree.val pos.leaf.val i v (xs.getD i 0) (Spec.W-1))
 
 theorem wots_loop (hk : KeccakCorrect) (pos : Position) (values : Slice U8) (xs : Digits)
-    (init : Buf 648#usize) (hlen : values.length = 648) :
-    verify.wots_pk_from_sig_loop pos.p pos.layer pos.tree pos.leaf values xs init 0#usize ⦃ out =>
+    (init : Buf 648#usize) (it : ChunkIter) (hlen : values.length = 648)
+    (h0 : it.count.val = 0) (hi : remaining values 18 it) :
+    verify.wots_pk_from_sig_loop it pos.p pos.layer pos.tree pos.leaf xs init ⦃ out =>
       bytes out.val = (ends pos (xs.val.map UScalar.val) (bytes values.val)).flatten ⦄ := by
   let rs := ends pos (xs.val.map UScalar.val) (bytes values.val)
   have hc := Spec.toChunks_mul 18 (by decide) 36 (bytes values.val) (by simpa [bytes] using hlen)
   have hr : rs.length = 36 := by simp [rs, ends, Spec.chunks, Spec.N, hc]
   unfold verify.wots_pk_from_sig_loop
-  apply loop.spec_decr_nat (fun (_,i) => 36-i.val) (fun (buf,i) => Collected rs buf.val i.val)
-  · rintro ⟨buf,i⟩ h
-    simp only [verify.wots_pk_from_sig_loop.body, params.V, params.W, params.N] at *
-    split
-    · rename_i hi
-      have hir : i.val < rs.length := by scalar_tac
+  apply loop.spec_decr_nat (fun (iter,_) => 36-iter.count.val)
+    (fun (iter,buf) => remaining values 18 iter ∧ Collected rs buf.val iter.count.val)
+  · rintro ⟨iter,buf⟩ h
+    simp only [verify.wots_pk_from_sig_loop.body, params.W, params.N] at *
+    obtain ⟨hrm,h⟩ := h
+    by_cases hlt : iter.count.val < 36
+    · apply WP.spec_bind (chunkSome values 18 iter hrm (by decide) (by omega))
+      rintro ⟨o,next⟩ ⟨v,ho,hv,hval,hcount,hnext⟩
+      simp only at ho hcount hnext
+      subst o
       have hchain := chain hk
       step*
-      constructor
-      · rw [s1_post2, s3_post, s2_post, Array.val_to_slice, from_post, i7_post]
-        refine collect_next rs buf.val i.val «end» hir (by scalar_tac) h ?_
-        rw [end_post]
-        have hi' : i.val < 36 := by omega
-        simp [rs, ends, Spec.chunks, Spec.N, hc, hi', Spec.W, i5_post, i6_post,
-          a1_post, s_post, List.slice, i4_post, from_post, List.getD]
-      · omega
-    · exact WP.spec_ok _ |>.mpr (collect_done rs buf.val i.val h (by scalar_tac) (by scalar_tac))
-  · simp [Collected, bytes]
+      refine ⟨hnext,?_,by omega⟩
+      rw [s_post2, s2_post, s1_post, Array.val_to_slice, i6_post, hcount]
+      refine collect_next rs buf.val iter.count.val «end» (by omega) (by scalar_tac) h ?_
+      rw [end_post]
+      simp [rs, ends, Spec.chunks, Spec.N, hc, hlt, Spec.W, i5_post, a1_post, hval, i4_post, List.getD, bytes]
+    · apply WP.spec_bind (chunkNone values 18 iter hrm (by decide) (by omega))
+      rintro ⟨o,next⟩ ho
+      simp only at ho
+      subst o
+      exact WP.spec_ok _ |>.mpr (collect_done rs buf.val iter.count.val h (by omega) (by scalar_tac))
+  · simp [hi,h0,Collected,bytes]
 
 theorem wots (hk : KeccakCorrect) (hd : DigitsCorrect) : WotsCorrect := by
   intro pos m sig hs
   unfold DigitsCorrect at hd
   unfold verify.wots_pk_from_sig
-  have he := wots_loop hk
   have ht := posTh hk
+  step
+  step
+  step
+  split
+  rotate_left
+  unfold params.N
+  step with beginChunks
+  simp only [core.iter.traits.iterator.Iterator.enumerate.trait_default,
+      core.iter.traits.iterator.Iterator.enumerate.default,bind_ok]
+  step with wots_loop hk pos values
   step*
   all_goals simp_all [Spec.wotsPkFromSig, bytes, optBytes, run_mapM, ends, hash.WOTS_PK, Spec.WOTS_PK]
 

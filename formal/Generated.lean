@@ -556,7 +556,7 @@ def keccak.keccak_f
   keccak.keccak_f_loop0 iter state
 
 /-- [leansphincs::keccak::sponge]: loop body 1:
-    Source: 'src/keccak.rs', lines 136:8-145:9 -/
+    Source: 'src/keccak.rs', lines 135:8-144:9 -/
 @[rust_loop_body]
 def keccak.sponge_loop0_loop0.body
   (state : Array Std.U64 25#usize) (block : Array Std.U8 136#usize)
@@ -592,7 +592,7 @@ def keccak.sponge_loop0_loop0.body
          ok (cont (state, block1, at1, later))
 
 /-- [leansphincs::keccak::sponge]: loop 1:
-    Source: 'src/keccak.rs', lines 136:8-145:9 -/
+    Source: 'src/keccak.rs', lines 135:8-144:9 -/
 @[rust_loop]
 def keccak.sponge_loop0_loop0
   (state : Array Std.U64 25#usize) (block : Array Std.U8 136#usize)
@@ -605,7 +605,7 @@ def keccak.sponge_loop0_loop0
     (state, block, «at», part)
 
 /-- [leansphincs::keccak::sponge]: loop body 0:
-    Source: 'src/keccak.rs', lines 134:4-146:5 -/
+    Source: 'src/keccak.rs', lines 133:4-145:5 -/
 @[rust_loop_body]
 def keccak.sponge_loop0.body
   {T1 : Type _} (coreconvertIntoT1SharedSliceU8Inst : core.convert.Into T1
@@ -626,7 +626,7 @@ def keccak.sponge_loop0.body
     ok (cont (iter1, state1, block1, at1))
 
 /-- [leansphincs::keccak::sponge]: loop 0:
-    Source: 'src/keccak.rs', lines 134:4-146:5 -/
+    Source: 'src/keccak.rs', lines 133:4-145:5 -/
 @[rust_loop]
 def keccak.sponge_loop0
   {T1 : Type _} (coreconvertIntoT1SharedSliceU8Inst : core.convert.Into T1
@@ -641,7 +641,7 @@ def keccak.sponge_loop0
     (iter, state, block, «at»)
 
 /-- [leansphincs::keccak::sponge]: loop body 2:
-    Source: 'src/keccak.rs', lines 151:4-156:5 -/
+    Source: 'src/keccak.rs', lines 150:4-155:5 -/
 @[rust_loop_body]
 def keccak.sponge_loop1.body
   (back : Slice Std.U8 → Slice Std.U8) (out : Slice Std.U8)
@@ -664,7 +664,7 @@ def keccak.sponge_loop1.body
                        back s1, rest, state1))
 
 /-- [leansphincs::keccak::sponge]: loop 2:
-    Source: 'src/keccak.rs', lines 151:4-156:5 -/
+    Source: 'src/keccak.rs', lines 150:4-155:5 -/
 @[rust_loop]
 def keccak.sponge_loop1
   (back : Slice Std.U8 → Slice Std.U8) (out : Slice Std.U8)
@@ -676,7 +676,7 @@ def keccak.sponge_loop1
     (back, out, state)
 
 /-- [leansphincs::keccak::sponge]:
-    Source: 'src/keccak.rs', lines 130:0-163:1 -/
+    Source: 'src/keccak.rs', lines 129:0-162:1 -/
 def keccak.sponge
   {T1 : Type _} (coremarkerCopyInst : core.marker.Copy T1)
   (coreconvertIntoT1SharedASliceU8Inst : core.convert.Into T1 (Slice Std.U8))
@@ -709,7 +709,7 @@ def keccak.sponge
   ok (back out1)
 
 /-- [leansphincs::keccak::keccak256_parts]: loop body 0:
-    Source: 'src/keccak.rs', lines 174:4-177:5 -/
+    Source: 'src/keccak.rs', lines 175:4-178:5 -/
 @[rust_loop_body]
 def keccak.keccak256_parts_loop0.body
   {T2 : Type _} (coreconvertIntoT2SharedSliceU8Inst : core.convert.Into T2
@@ -726,7 +726,7 @@ def keccak.keccak256_parts_loop0.body
     ok (cont (iter1, total1))
 
 /-- [leansphincs::keccak::keccak256_parts]: loop 0:
-    Source: 'src/keccak.rs', lines 174:4-177:5 -/
+    Source: 'src/keccak.rs', lines 175:4-178:5 -/
 @[rust_loop]
 def keccak.keccak256_parts_loop0
   {T2 : Type _} (coreconvertIntoT2SharedSliceU8Inst : core.convert.Into T2
@@ -739,7 +739,7 @@ def keccak.keccak256_parts_loop0
     (iter, total)
 
 /-- [leansphincs::keccak::keccak256_parts]: loop body 1:
-    Source: 'src/keccak.rs', lines 181:8-185:9 -/
+    Source: 'src/keccak.rs', lines 182:8-186:9 -/
 @[rust_loop_body]
 def keccak.keccak256_parts_loop1.body
   {T2 : Type _} (coreconvertIntoT2SharedSliceU8Inst : core.convert.Into T2
@@ -766,7 +766,7 @@ def keccak.keccak256_parts_loop1.body
     ok (cont (iter1, block1, at1))
 
 /-- [leansphincs::keccak::keccak256_parts]: loop 1:
-    Source: 'src/keccak.rs', lines 181:8-185:9 -/
+    Source: 'src/keccak.rs', lines 182:8-186:9 -/
 @[rust_loop]
 def keccak.keccak256_parts_loop1
   {T2 : Type _} (coreconvertIntoT2SharedSliceU8Inst : core.convert.Into T2
@@ -780,7 +780,7 @@ def keccak.keccak256_parts_loop1
     (iter, block, «at»)
 
 /-- [leansphincs::keccak::keccak256_parts]:
-    Source: 'src/keccak.rs', lines 172:0-199:1 -/
+    Source: 'src/keccak.rs', lines 173:0-200:1 -/
 def keccak.keccak256_parts
   {T2 : Type _} (L : Std.Usize) (coremarkerCopyInst : core.marker.Copy T2)
   (coreconvertIntoT2SharedASliceU8Inst : core.convert.Into T2 (Slice Std.U8))
@@ -823,7 +823,7 @@ def keccak.keccak256_parts
     ok (to_slice_mut_back s1)
 
 /-- [leansphincs::keccak::keccak256]:
-    Source: 'src/keccak.rs', lines 166:0-169:1
+    Source: 'src/keccak.rs', lines 165:0-168:1
     Visibility: public -/
 def keccak.keccak256
   (L : Std.Usize) (parts : Slice (Slice Std.U8)) :
@@ -988,7 +988,7 @@ def params.FRAME : Array Std.U8 42#usize :=
     ]
 
 /-- [leansphincs::verify::read]:
-    Source: 'src/verify.rs', lines 11:0-15:1 -/
+    Source: 'src/verify.rs', lines 21:0-25:1 -/
 def verify.read
   (L : Std.Usize) (bytes : Slice Std.U8) : Result (Array Std.U8 L) := do
   let out := Array.repeat L 0#u8
@@ -997,7 +997,7 @@ def verify.read
   ok (to_slice_mut_back s1)
 
 /-- [leansphincs::verify::chain]: loop body 0:
-    Source: 'src/verify.rs', lines 18:4-21:5
+    Source: 'src/verify.rs', lines 28:4-31:5
     Visibility: public -/
 @[rust_loop_body]
 def verify.chain_loop.body
@@ -1018,7 +1018,7 @@ def verify.chain_loop.body
   else ok (done value)
 
 /-- [leansphincs::verify::chain]: loop 0:
-    Source: 'src/verify.rs', lines 18:4-21:5
+    Source: 'src/verify.rs', lines 28:4-31:5
     Visibility: public -/
 @[rust_loop]
 def verify.chain_loop
@@ -1033,7 +1033,7 @@ def verify.chain_loop
     (value, start)
 
 /-- [leansphincs::verify::chain]:
-    Source: 'src/verify.rs', lines 17:0-23:1
+    Source: 'src/verify.rs', lines 27:0-33:1
     Visibility: public -/
 @[reducible]
 def verify.chain
@@ -1044,13 +1044,46 @@ def verify.chain
   verify.chain_loop «at».p «at».layer «at».tree «at».leaf i value start
     stop
 
+/-- [leansphincs::verify::sum]: loop body 0:
+    Source: 'src/verify.rs', lines 37:4-39:5 -/
+@[rust_loop_body]
+def verify.sum_loop.body
+  (iter : core.slice.iter.Iter Std.Usize) (total : Std.Usize) :
+  Result (ControlFlow ((core.slice.iter.Iter Std.Usize) × Std.Usize)
+    Std.Usize)
+  := do
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
+  match o with
+  | none => ok (done total)
+  | some value => let total1 ← total + value
+                  ok (cont (iter1, total1))
+
+/-- [leansphincs::verify::sum]: loop 0:
+    Source: 'src/verify.rs', lines 37:4-39:5 -/
+@[rust_loop]
+def verify.sum_loop
+  (iter : core.slice.iter.Iter Std.Usize) (total : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (iter1, total1) => verify.sum_loop.body iter1 total1)
+    (iter, total)
+
+/-- [leansphincs::verify::sum]:
+    Source: 'src/verify.rs', lines 35:0-41:1 -/
+def verify.sum (values : Slice Std.Usize) : Result Std.Usize := do
+  let iter ←
+    SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter
+      values
+  verify.sum_loop iter 0#usize
+
 /-- [leansphincs::verify::digits_from_hash::{closure}]
-    Source: 'src/verify.rs', lines 26:45-26:98 -/
+    Source: 'src/verify.rs', lines 44:45-44:98 -/
 @[reducible]
 def verify.digits_from_hash.closure := Array Std.U8 18#usize
 
 /-- [leansphincs::verify::digits_from_hash::{impl core::ops::function::FnMut<(usize,), usize> for leansphincs::verify::digits_from_hash::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 26:45-26:98 -/
+    Source: 'src/verify.rs', lines 44:45-44:98 -/
 def
   verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
   (c : verify.digits_from_hash.closure) (tupled_args : Std.Usize) :
@@ -1067,7 +1100,7 @@ def
   ok (i7, c)
 
 /-- [leansphincs::verify::digits_from_hash::{impl core::ops::function::FnOnce<(usize,), usize> for leansphincs::verify::digits_from_hash::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 26:45-26:98 -/
+    Source: 'src/verify.rs', lines 44:45-44:98 -/
 def
   verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
   (c : verify.digits_from_hash.closure) (i : Std.Usize) :
@@ -1079,7 +1112,7 @@ def
   ok i1
 
 /-- Trait implementation: [leansphincs::verify::digits_from_hash::{impl core::ops::function::FnOnce<(usize,), usize> for leansphincs::verify::digits_from_hash::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 26:45-26:98 -/
+    Source: 'src/verify.rs', lines 44:45-44:98 -/
 @[reducible]
 def verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
   : core.ops.function.FnOnce verify.digits_from_hash.closure Std.Usize
@@ -1089,7 +1122,7 @@ def verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
 }
 
 /-- Trait implementation: [leansphincs::verify::digits_from_hash::{impl core::ops::function::FnMut<(usize,), usize> for leansphincs::verify::digits_from_hash::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 26:45-26:98 -/
+    Source: 'src/verify.rs', lines 44:45-44:98 -/
 @[reducible]
 def verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
   core.ops.function.FnMut verify.digits_from_hash.closure Std.Usize Std.Usize
@@ -1100,35 +1133,8 @@ def verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
     verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
 }
 
-/-- [leansphincs::verify::digits_from_hash]: loop body 0:
-    Source: 'src/verify.rs', lines 28:4-30:5
-    Visibility: public -/
-@[rust_loop_body]
-def verify.digits_from_hash_loop.body
-  (iter : core.slice.iter.Iter Std.Usize) (sum : Std.Usize) :
-  Result (ControlFlow ((core.slice.iter.Iter Std.Usize) × Std.Usize)
-    Std.Usize)
-  := do
-  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
-  match o with
-  | none => ok (done sum)
-  | some digit => let sum1 ← sum + digit
-                  ok (cont (iter1, sum1))
-
-/-- [leansphincs::verify::digits_from_hash]: loop 0:
-    Source: 'src/verify.rs', lines 28:4-30:5
-    Visibility: public -/
-@[rust_loop]
-def verify.digits_from_hash_loop
-  (iter : core.slice.iter.Iter Std.Usize) (sum : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (iter1, sum1) => verify.digits_from_hash_loop.body iter1 sum1)
-    (iter, sum)
-
 /-- [leansphincs::verify::digits_from_hash]:
-    Source: 'src/verify.rs', lines 25:0-32:1
+    Source: 'src/verify.rs', lines 43:0-46:1
     Visibility: public -/
 def verify.digits_from_hash
   (h : Array Std.U8 18#usize) :
@@ -1138,15 +1144,14 @@ def verify.digits_from_hash
     core.array.from_fn 36#usize
       verify.digits_from_hash.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
       h
-  let iter ←
-    SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter x
-  let sum ← verify.digits_from_hash_loop iter 0#usize
-  if sum = params.T
+  let s ← lift (Array.to_slice x)
+  let i ← verify.sum s
+  if i = params.T
   then ok (some x)
   else ok none
 
 /-- [leansphincs::verify::digits]:
-    Source: 'src/verify.rs', lines 34:0-37:1
+    Source: 'src/verify.rs', lines 48:0-51:1
     Visibility: public -/
 def verify.digits
   («at» : hash.Position) (m : Array Std.U8 18#usize)
@@ -1163,56 +1168,59 @@ def verify.digits
   verify.digits_from_hash h
 
 /-- [leansphincs::verify::wots_pk_from_sig]: loop body 0:
-    Source: 'src/verify.rs', lines 46:4-51:5
+    Source: 'src/verify.rs', lines 57:4-60:5
     Visibility: public -/
 @[rust_loop_body]
 def verify.wots_pk_from_sig_loop.body
   (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
-  (values : Slice Std.U8) (x : Array Std.Usize 36#usize)
-  (ends : Array Std.U8 648#usize) (i3 : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 648#usize) × Std.Usize) (Array Std.U8
-    648#usize))
+  (x : Array Std.Usize 36#usize)
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (ends : Array Std.U8 648#usize) :
+  Result (ControlFlow ((core.iter.adapters.enumerate.Enumerate
+    (core.slice.iter.ChunksExact Std.U8)) × (Array Std.U8 648#usize)) (Array
+    Std.U8 648#usize))
   := do
-  if i3 < params.V
-  then
-    let «from» ← i3 * params.N
-    let i4 ← «from» + params.N
-    let s ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) values { start := «from», «end» := i4 }
-    let a1 ← verify.read 18#usize s
-    let i5 ← Array.index_usize x i3
-    let i6 ← params.W - 1#usize
+  let (o, iter1) ←
+    core.iter.adapters.enumerate.IteratorEnumerate.next
+      (core.iter.traits.iterator.IteratorChunksExact Std.U8) iter
+  match o with
+  | none => ok (done ends)
+  | some p =>
+    let (i3, value) := p
+    let a1 ← verify.read 18#usize value
+    let i4 ← Array.index_usize x i3
+    let i5 ← params.W - 1#usize
     let «end» ←
-      verify.chain { p := a, layer := i, tree := i1, leaf := i2 } i3 a1 i5 i6
-    let (s1, index_mut_back) ←
+      verify.chain { p := a, layer := i, tree := i1, leaf := i2 } i3 a1 i4 i5
+    let i6 ← i3 * params.N
+    let i7 ← i6 + params.N
+    let (s, index_mut_back) ←
       core.array.Array.index_mut (core.ops.index.IndexMutSlice
         (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) ends
-        { start := «from», «end» := i4 }
-    let s2 ← lift (Array.to_slice «end»)
-    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
-    let i7 ← i3 + 1#usize
-    let ends1 := index_mut_back s3
-    ok (cont (ends1, i7))
-  else ok (done ends)
+        { start := i6, «end» := i7 }
+    let s1 ← lift (Array.to_slice «end»)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let ends1 := index_mut_back s2
+    ok (cont (iter1, ends1))
 
 /-- [leansphincs::verify::wots_pk_from_sig]: loop 0:
-    Source: 'src/verify.rs', lines 46:4-51:5
+    Source: 'src/verify.rs', lines 57:4-60:5
     Visibility: public -/
 @[rust_loop]
 def verify.wots_pk_from_sig_loop
-  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
-  (values : Slice Std.U8) (x : Array Std.Usize 36#usize)
-  (ends : Array Std.U8 648#usize) (i3 : Std.Usize) :
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize)
+  (i2 : Std.Usize) (x : Array Std.Usize 36#usize)
+  (ends : Array Std.U8 648#usize) :
   Result (Array Std.U8 648#usize)
   := do
   loop
-    (fun (ends1, i4) => verify.wots_pk_from_sig_loop.body a i i1 i2 values x
-      ends1 i4)
-    (ends, i3)
+    (fun (iter1, ends1) => verify.wots_pk_from_sig_loop.body a i i1 i2 x iter1
+      ends1)
+    (iter, ends)
 
 /-- [leansphincs::verify::wots_pk_from_sig]:
-    Source: 'src/verify.rs', lines 39:0-53:1
+    Source: 'src/verify.rs', lines 53:0-62:1
     Visibility: public -/
 def verify.wots_pk_from_sig
   («at» : hash.Position) (m : Array Std.U8 18#usize) (sig : Slice Std.U8) :
@@ -1223,21 +1231,25 @@ def verify.wots_pk_from_sig
   let o ← verify.digits «at» m a
   match o with
   | none => ok none
-  | some x =>
+  | some value =>
     let ends := Array.repeat 648#usize 0#u8
+    let ce ← core.slice.Slice.chunks_exact values params.N
+    let iter ←
+      core.iter.traits.iterator.Iterator.enumerate.trait_default
+        (core.iter.traits.iterator.IteratorChunksExact Std.U8) ce
     let ends1 ←
-      verify.wots_pk_from_sig_loop «at».p «at».layer «at».tree
-        «at».leaf values x ends 0#usize
+      verify.wots_pk_from_sig_loop iter «at».p «at».layer «at».tree
+        «at».leaf value ends
     let s ← lift (Array.to_slice ends1)
     let a1 ← hash.Position.th «at» hash.WOTS_PK 0#usize 0#usize s
     ok (some a1)
 
 /-- [leansphincs::verify::tree_node::{closure}]
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 def verify.tree_node.closure := Array Std.U8 18#usize × Std.Usize × Std.Usize
 
 /-- [leansphincs::verify::tree_node]:
-    Source: 'src/verify.rs', lines 55:0-57:1
+    Source: 'src/verify.rs', lines 64:0-66:1
     Visibility: public -/
 def verify.tree_node
   (p : Array Std.U8 18#usize) (layer : Std.Usize) (tree : Std.Usize) :
@@ -1246,7 +1258,7 @@ def verify.tree_node
   ok (p, layer, tree)
 
 /-- [leansphincs::verify::tree_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call]:
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
   (c : verify.tree_node.closure)
@@ -1259,7 +1271,7 @@ def
   hash.th a a1 x
 
 /-- [leansphincs::verify::tree_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
   (state : verify.tree_node.closure)
@@ -1272,7 +1284,7 @@ def
   ok (a, state)
 
 /-- [leansphincs::verify::tree_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
   (c : verify.tree_node.closure)
@@ -1285,7 +1297,7 @@ def
   ok a
 
 /-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 @[reducible]
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1296,7 +1308,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 @[reducible]
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1309,7 +1321,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::tree_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::tree_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 56:4-56:62 -/
+    Source: 'src/verify.rs', lines 65:4-65:62 -/
 @[reducible]
 def
   verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1322,93 +1334,77 @@ def
 }
 
 /-- [leansphincs::verify::climb]: loop body 0:
-    Source: 'src/verify.rs', lines 61:4-73:5
+    Source: 'src/verify.rs', lines 69:4-81:5
     Visibility: public -/
 @[rust_loop_body]
 def verify.climb_loop.body
   {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst :
   core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
-  Std.U8 18#usize)) (node : T0) (index : Std.Usize) (path : Slice Std.U8)
-  (value : Array Std.U8 18#usize) (z : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 18#usize) × Std.Usize) (Array Std.U8
-    18#usize))
+  Std.U8 18#usize)) (node : T0) (index : Std.Usize)
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (value : Array Std.U8 18#usize) :
+  Result (ControlFlow ((core.iter.adapters.enumerate.Enumerate
+    (core.slice.iter.ChunksExact Std.U8)) × (Array Std.U8 18#usize)) (Array
+    Std.U8 18#usize))
   := do
-  let i := Slice.len path
-  let i1 ← i / params.N
-  if z < i1
-  then
-    let i2 ← z * params.N
-    let i3 ← i2 + params.N
-    let sibling ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) path { start := i2, «end» := i3 }
+  let (o, iter1) ←
+    core.iter.adapters.enumerate.IteratorEnumerate.next
+      (core.iter.traits.iterator.IteratorChunksExact Std.U8) iter
+  match o with
+  | none => ok (done value)
+  | some p =>
+    let (level, sibling) := p
+    let sibling1 ← verify.read 18#usize sibling
+    let i ← index >>> level
+    let i1 ← lift (i &&& 1#usize)
+    let (left, right) ←
+      if i1 = 0#usize
+      then ok (value, sibling1)
+      else ok (sibling1, value)
     let children := Array.repeat 36#usize 0#u8
-    let i4 ← index >>> z
-    let i5 ← lift (i4 &&& 1#usize)
-    let children1 ←
-      if i5 = 0#usize
-      then
-        do
-        let (s, index_mut_back) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) children
-            { «end» := params.N }
-        let s1 ← lift (Array.to_slice value)
-        let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
-        let children2 := index_mut_back s2
-        let (s3, index_mut_back1) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) children2
-            { start := params.N }
-        let s4 ←
-          core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 sibling
-        ok (index_mut_back1 s4)
-      else
-        do
-        let (s, index_mut_back) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) children
-            { «end» := params.N }
-        let s1 ←
-          core.slice.Slice.copy_from_slice core.marker.CopyU8 s sibling
-        let children2 := index_mut_back s1
-        let (s2, index_mut_back1) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) children2
-            { start := params.N }
-        let s3 ← lift (Array.to_slice value)
-        let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
-        ok (index_mut_back1 s4)
-    let z1 ← z + 1#usize
-    let i6 ← index >>> z1
-    let s ← lift (Array.to_slice children1)
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) children
+        { «end» := params.N }
+    let s1 ← lift (Array.to_slice left)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let children1 := index_mut_back s2
+    let (s3, index_mut_back1) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) children1
+        { start := params.N }
+    let s4 ← lift (Array.to_slice right)
+    let s5 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 s4
+    let z ← level + 1#usize
+    let i2 ← index >>> z
+    let children2 := index_mut_back1 s5
+    let s6 ← lift (Array.to_slice children2)
     let value1 ←
       coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst.call node
-        (z1, i6, s)
-    ok (cont (value1, z1))
-  else ok (done value)
+        (z, i2, s6)
+    ok (cont (iter1, value1))
 
 /-- [leansphincs::verify::climb]: loop 0:
-    Source: 'src/verify.rs', lines 61:4-73:5
+    Source: 'src/verify.rs', lines 69:4-81:5
     Visibility: public -/
 @[rust_loop]
 def verify.climb_loop
   {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst :
   core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
-  Std.U8 18#usize)) (node : T0) (value : Array Std.U8 18#usize)
-  (index : Std.Usize) (path : Slice Std.U8) (z : Std.Usize) :
+  Std.U8 18#usize))
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (node : T0) (value : Array Std.U8 18#usize) (index : Std.Usize) :
   Result (Array Std.U8 18#usize)
   := do
   loop
-    (fun (value1, z1) => verify.climb_loop.body
+    (fun (iter1, value1) => verify.climb_loop.body
       coreopsfunctionFnT0TupleUsizeUsizeSharedSliceU8ArrayU818Inst node index
-      path value1 z1)
-    (value, z)
+      iter1 value1)
+    (iter, value)
 
 /-- [leansphincs::verify::climb]:
-    Source: 'src/verify.rs', lines 59:0-75:1
+    Source: 'src/verify.rs', lines 68:0-83:1
     Visibility: public -/
-@[reducible]
 def verify.climb
   {T0 : Type _} (coreopsfunctionFnT0TupleUsizeUsizeShared0SliceU8ArrayU818Inst
   : core.ops.function.Fn T0 (Std.Usize × Std.Usize × (Slice Std.U8)) (Array
@@ -1416,16 +1412,20 @@ def verify.climb
   (index : Std.Usize) (path : Slice Std.U8) :
   Result (Array Std.U8 18#usize)
   := do
+  let ce ← core.slice.Slice.chunks_exact path params.N
+  let iter ←
+    core.iter.traits.iterator.Iterator.enumerate.trait_default
+      (core.iter.traits.iterator.IteratorChunksExact Std.U8) ce
   verify.climb_loop
-    coreopsfunctionFnT0TupleUsizeUsizeShared0SliceU8ArrayU818Inst node value
-    index path 0#usize
+    coreopsfunctionFnT0TupleUsizeUsizeShared0SliceU8ArrayU818Inst iter node
+    value index
 
 /-- [leansphincs::verify::fors_node::{closure}]
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 def verify.fors_node.closure := hash.Position × Std.Usize
 
 /-- [leansphincs::verify::fors_node]:
-    Source: 'src/verify.rs', lines 77:0-79:1
+    Source: 'src/verify.rs', lines 85:0-87:1
     Visibility: public -/
 def verify.fors_node
   («at» : hash.Position) (c : Std.Usize) :
@@ -1434,7 +1434,7 @@ def verify.fors_node
   ok («at», c)
 
 /-- [leansphincs::verify::fors_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call]:
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
   (c : verify.fors_node.closure)
@@ -1449,7 +1449,7 @@ def
   hash.Position.th p hash.FORS_TREE z i4 x
 
 /-- [leansphincs::verify::fors_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818.call_mut
   (state : verify.fors_node.closure)
@@ -1462,7 +1462,7 @@ def
   ok (a, state)
 
 /-- [leansphincs::verify::fors_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818.call_once
   (c : verify.fors_node.closure)
@@ -1475,7 +1475,7 @@ def
   ok a
 
 /-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::FnOnce<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 @[reducible]
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1486,7 +1486,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::FnMut<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 @[reducible]
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1499,7 +1499,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::fors_node::{impl core::ops::function::Fn<(usize, usize, &'_2 [u8]), [u8; 18usize]> for leansphincs::verify::fors_node::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 78:4-78:61 -/
+    Source: 'src/verify.rs', lines 86:4-86:61 -/
 @[reducible]
 def
   verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
@@ -1512,28 +1512,29 @@ def
 }
 
 /-- [leansphincs::verify::fors_pk_from_sig]: loop body 0:
-    Source: 'src/verify.rs', lines 84:4-93:5
+    Source: 'src/verify.rs', lines 91:4-98:5
     Visibility: public -/
 @[rust_loop_body]
 def verify.fors_pk_from_sig_loop.body
   (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
-  (indices : Array Std.Usize 16#usize) (sig : Slice Std.U8)
-  (roots : Array Std.U8 288#usize) (c : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 288#usize) × Std.Usize) (Array Std.U8
-    288#usize))
+  (indices : Array Std.Usize 16#usize)
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (roots : Array Std.U8 288#usize) :
+  Result (ControlFlow ((core.iter.adapters.enumerate.Enumerate
+    (core.slice.iter.ChunksExact Std.U8)) × (Array Std.U8 288#usize)) (Array
+    Std.U8 288#usize))
   := do
-  if c < params.K
-  then
+  let (o, iter1) ←
+    core.iter.adapters.enumerate.IteratorEnumerate.next
+      (core.iter.traits.iterator.IteratorChunksExact Std.U8) iter
+  match o with
+  | none => ok (done roots)
+  | some p =>
+    let (c, opening) := p
     let node ←
       verify.fors_node { p := a, layer := i, tree := i1, leaf := i2 } c
     let s ← Array.index_usize indices c
-    let i3 ← params.OPENING_LEN
-    let «from» ← c * i3
-    let i4 ← «from» + i3
-    let s1 ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) sig { start := «from», «end» := i4 }
-    let (secret, path) ← core.slice.Slice.split_at s1 params.N
+    let (secret, path) ← core.slice.Slice.split_at opening params.N
     let leaf ←
       verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call
         node (0#usize, s, secret)
@@ -1541,36 +1542,35 @@ def verify.fors_pk_from_sig_loop.body
       verify.climb
         verify.fors_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
         node leaf s path
-    let i5 ← c * params.N
-    let i6 ← i5 + params.N
-    let (s2, index_mut_back) ←
+    let i3 ← c * params.N
+    let i4 ← i3 + params.N
+    let (s1, index_mut_back) ←
       core.array.Array.index_mut (core.ops.index.IndexMutSlice
         (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) roots
-        { start := i5, «end» := i6 }
-    let s3 ← lift (Array.to_slice root)
-    let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
-    let c1 ← c + 1#usize
-    let roots1 := index_mut_back s4
-    ok (cont (roots1, c1))
-  else ok (done roots)
+        { start := i3, «end» := i4 }
+    let s2 ← lift (Array.to_slice root)
+    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+    let roots1 := index_mut_back s3
+    ok (cont (iter1, roots1))
 
 /-- [leansphincs::verify::fors_pk_from_sig]: loop 0:
-    Source: 'src/verify.rs', lines 84:4-93:5
+    Source: 'src/verify.rs', lines 91:4-98:5
     Visibility: public -/
 @[rust_loop]
 def verify.fors_pk_from_sig_loop
-  (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize)
-  (indices : Array Std.Usize 16#usize) (sig : Slice Std.U8)
-  (roots : Array Std.U8 288#usize) (c : Std.Usize) :
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.ChunksExact
+  Std.U8)) (a : Array Std.U8 18#usize) (i : Std.Usize) (i1 : Std.Usize)
+  (i2 : Std.Usize) (indices : Array Std.Usize 16#usize)
+  (roots : Array Std.U8 288#usize) :
   Result (Array Std.U8 288#usize)
   := do
   loop
-    (fun (roots1, c1) => verify.fors_pk_from_sig_loop.body a i i1 i2 indices
-      sig roots1 c1)
-    (roots, c)
+    (fun (iter1, roots1) => verify.fors_pk_from_sig_loop.body a i i1 i2 indices
+      iter1 roots1)
+    (iter, roots)
 
 /-- [leansphincs::verify::fors_pk_from_sig]:
-    Source: 'src/verify.rs', lines 81:0-95:1
+    Source: 'src/verify.rs', lines 89:0-100:1
     Visibility: public -/
 def verify.fors_pk_from_sig
   («at» : hash.Position) (indices : Array Std.Usize 16#usize)
@@ -1578,14 +1578,19 @@ def verify.fors_pk_from_sig
   Result (Array Std.U8 18#usize)
   := do
   let roots := Array.repeat 288#usize 0#u8
+  let i ← params.OPENING_LEN
+  let ce ← core.slice.Slice.chunks_exact sig i
+  let iter ←
+    core.iter.traits.iterator.Iterator.enumerate.trait_default
+      (core.iter.traits.iterator.IteratorChunksExact Std.U8) ce
   let roots1 ←
-    verify.fors_pk_from_sig_loop «at».p «at».layer «at».tree «at».leaf
-      indices sig roots 0#usize
+    verify.fors_pk_from_sig_loop iter «at».p «at».layer «at».tree
+      «at».leaf indices roots
   let s ← lift (Array.to_slice roots1)
   hash.Position.th «at» hash.FORS_ROOTS 0#usize 0#usize s
 
 /-- [leansphincs::verify::bits]: loop body 0:
-    Source: 'src/verify.rs', lines 100:4-103:5 -/
+    Source: 'src/verify.rs', lines 105:4-108:5 -/
 @[rust_loop_body]
 def verify.bits_loop.body
   (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize)
@@ -1609,7 +1614,7 @@ def verify.bits_loop.body
   else ok (done n)
 
 /-- [leansphincs::verify::bits]: loop 0:
-    Source: 'src/verify.rs', lines 100:4-103:5 -/
+    Source: 'src/verify.rs', lines 105:4-108:5 -/
 @[rust_loop]
 def verify.bits_loop
   (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize)
@@ -1621,7 +1626,7 @@ def verify.bits_loop
     (n, i)
 
 /-- [leansphincs::verify::bits]:
-    Source: 'src/verify.rs', lines 97:0-105:1 -/
+    Source: 'src/verify.rs', lines 102:0-110:1 -/
 @[reducible]
 def verify.bits
   (d : Array Std.U8 24#usize) («from» : Std.Usize) (count : Std.Usize) :
@@ -1630,12 +1635,12 @@ def verify.bits
   verify.bits_loop d «from» count 0#usize «from»
 
 /-- [leansphincs::verify::digest::{closure}]
-    Source: 'src/verify.rs', lines 112:29-112:51 -/
+    Source: 'src/verify.rs', lines 117:29-117:51 -/
 @[reducible]
 def verify.digest.closure := Array Std.U8 24#usize
 
 /-- [leansphincs::verify::digest::{impl core::ops::function::FnMut<(usize,), usize> for leansphincs::verify::digest::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut]:
-    Source: 'src/verify.rs', lines 112:29-112:51 -/
+    Source: 'src/verify.rs', lines 117:29-117:51 -/
 def verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
   (c : verify.digest.closure) (tupled_args : Std.Usize) :
   Result (Std.Usize × verify.digest.closure)
@@ -1645,7 +1650,7 @@ def verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
   ok (i1, c)
 
 /-- [leansphincs::verify::digest::{impl core::ops::function::FnOnce<(usize,), usize> for leansphincs::verify::digest::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
-    Source: 'src/verify.rs', lines 112:29-112:51 -/
+    Source: 'src/verify.rs', lines 117:29-117:51 -/
 def verify.digest.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
   (c : verify.digest.closure) (i : Std.Usize) : Result Std.Usize := do
   let (i1, _) ←
@@ -1654,7 +1659,7 @@ def verify.digest.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
   ok i1
 
 /-- Trait implementation: [leansphincs::verify::digest::{impl core::ops::function::FnOnce<(usize,), usize> for leansphincs::verify::digest::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'src/verify.rs', lines 112:29-112:51 -/
+    Source: 'src/verify.rs', lines 117:29-117:51 -/
 @[reducible]
 def verify.digest.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize :
   core.ops.function.FnOnce verify.digest.closure Std.Usize Std.Usize := {
@@ -1663,7 +1668,7 @@ def verify.digest.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize :
 }
 
 /-- Trait implementation: [leansphincs::verify::digest::{impl core::ops::function::FnMut<(usize,), usize> for leansphincs::verify::digest::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'src/verify.rs', lines 112:29-112:51 -/
+    Source: 'src/verify.rs', lines 117:29-117:51 -/
 @[reducible]
 def verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
   core.ops.function.FnMut verify.digest.closure Std.Usize Std.Usize := {
@@ -1674,7 +1679,7 @@ def verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
 }
 
 /-- [leansphincs::verify::digest]:
-    Source: 'src/verify.rs', lines 108:0-114:1
+    Source: 'src/verify.rs', lines 113:0-119:1
     Visibility: public -/
 def verify.digest
   (r : Array Std.U8 18#usize) (p : Array Std.U8 18#usize)
@@ -1697,24 +1702,18 @@ def verify.digest
       verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize d
   ok (i3, a)
 
-/-- [leansphincs::verify::position::OFFSETS]
-    Source: 'src/verify.rs', lines 117:4-117:70 -/
-@[global_simps, irreducible]
-def verify.position.OFFSETS : Result (Array Std.Usize 3#usize) := do
-  let i ← Array.index_usize params.LAYERS 0#usize
-  let i1 ← Array.index_usize params.LAYERS 1#usize
-  let i2 ← i + i1
-  ok (Array.make 3#usize [ 0#usize, i, i2 ])
-
 /-- [leansphincs::verify::position]:
-    Source: 'src/verify.rs', lines 116:0-125:1
+    Source: 'src/verify.rs', lines 121:0-129:1
     Visibility: public -/
 def verify.position
   (p : Array Std.U8 18#usize) (index : Std.Usize) (layer : Std.Usize) :
   Result hash.Position
   := do
-  let a ← verify.position.OFFSETS
-  let i ← Array.index_usize a layer
+  let s ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.Usize)) params.LAYERS
+      { «end» := layer }
+  let i ← verify.sum s
   let e ← index >>> i
   let i1 ← Array.index_usize params.LAYERS layer
   let i2 ← e >>> i1
@@ -1723,21 +1722,21 @@ def verify.position
   ok { p, layer, tree := i2, leaf := i4 }
 
 /-- [leansphincs::verify::VerifyingKey]
-    Source: 'src/verify.rs', lines 135:0-138:1
+    Source: 'src/verify.rs', lines 139:0-142:1
     Visibility: public -/
 structure verify.VerifyingKey where
   p : Array Std.U8 18#usize
   root : Array Std.U8 18#usize
 
 /-- [leansphincs::verify::{impl core::clone::Clone for leansphincs::verify::VerifyingKey}::clone]:
-    Source: 'src/verify.rs', lines 134:9-134:14
+    Source: 'src/verify.rs', lines 138:9-138:14
     Visibility: public -/
 def verify.VerifyingKey.Insts.CoreCloneClone.clone
   (self : verify.VerifyingKey) : Result verify.VerifyingKey := do
   ok self
 
 /-- Trait implementation: [leansphincs::verify::{impl core::clone::Clone for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:9-134:14 -/
+    Source: 'src/verify.rs', lines 138:9-138:14 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreCloneClone : core.clone.Clone
   verify.VerifyingKey := {
@@ -1745,7 +1744,7 @@ def verify.VerifyingKey.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [leansphincs::verify::{impl core::marker::Copy for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:16-134:20 -/
+    Source: 'src/verify.rs', lines 138:16-138:20 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreMarkerCopy : core.marker.Copy
   verify.VerifyingKey := {
@@ -1753,7 +1752,7 @@ def verify.VerifyingKey.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [leansphincs::verify::{impl core::fmt::Debug for leansphincs::verify::VerifyingKey}::fmt]:
-    Source: 'src/verify.rs', lines 134:22-134:27
+    Source: 'src/verify.rs', lines 138:22-138:27
     Visibility: public -/
 def verify.VerifyingKey.Insts.CoreFmtDebug.fmt
   (self : verify.VerifyingKey) (f : core.fmt.Formatter) :
@@ -1768,7 +1767,7 @@ def verify.VerifyingKey.Insts.CoreFmtDebug.fmt
     dyn dyn1
 
 /-- Trait implementation: [leansphincs::verify::{impl core::fmt::Debug for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:22-134:27 -/
+    Source: 'src/verify.rs', lines 138:22-138:27 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreFmtDebug : core.fmt.Debug verify.VerifyingKey
   := {
@@ -1776,7 +1775,7 @@ def verify.VerifyingKey.Insts.CoreFmtDebug : core.fmt.Debug verify.VerifyingKey
 }
 
 /-- [leansphincs::verify::{impl core::cmp::PartialEq<leansphincs::verify::VerifyingKey> for leansphincs::verify::VerifyingKey}::eq]:
-    Source: 'src/verify.rs', lines 134:29-134:38
+    Source: 'src/verify.rs', lines 138:29-138:38
     Visibility: public -/
 def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey.eq
   (self : verify.VerifyingKey) (other : verify.VerifyingKey) :
@@ -1791,7 +1790,7 @@ def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey.eq
   else ok false
 
 /-- Trait implementation: [leansphincs::verify::{impl core::cmp::PartialEq<leansphincs::verify::VerifyingKey> for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:29-134:38 -/
+    Source: 'src/verify.rs', lines 138:29-138:38 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey : core.cmp.PartialEq
   verify.VerifyingKey verify.VerifyingKey := {
@@ -1799,21 +1798,21 @@ def verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [leansphincs::verify::{impl core::marker::StructuralPartialEq for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:29-134:38 -/
+    Source: 'src/verify.rs', lines 138:29-138:38 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq verify.VerifyingKey := {
 }
 
 /-- [leansphincs::verify::{impl core::cmp::Eq for leansphincs::verify::VerifyingKey}::assert_fields_are_eq]:
-    Source: 'src/verify.rs', lines 134:40-134:42
+    Source: 'src/verify.rs', lines 138:40-138:42
     Visibility: public -/
 def verify.VerifyingKey.Insts.CoreCmpEq.assert_fields_are_eq
   (self : verify.VerifyingKey) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [leansphincs::verify::{impl core::cmp::Eq for leansphincs::verify::VerifyingKey}]
-    Source: 'src/verify.rs', lines 134:40-134:42 -/
+    Source: 'src/verify.rs', lines 138:40-138:42 -/
 @[reducible]
 def verify.VerifyingKey.Insts.CoreCmpEq : core.cmp.Eq verify.VerifyingKey := {
   partialEqInst := verify.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey
@@ -1822,12 +1821,12 @@ def verify.VerifyingKey.Insts.CoreCmpEq : core.cmp.Eq verify.VerifyingKey := {
 }
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure#1}]
-    Source: 'src/verify.rs', lines 147:39-147:50 -/
+    Source: 'src/verify.rs', lines 151:39-151:50 -/
 @[reducible]
 def verify.VerifyingKey.from_bytes.closure_1 := Slice Std.U8
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure#1}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 147:39-147:50 -/
+    Source: 'src/verify.rs', lines 151:39-151:50 -/
 def
   verify.VerifyingKey.from_bytes.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : verify.VerifyingKey.from_bytes.closure_1) (tupled_args : Std.Usize) :
@@ -1837,7 +1836,7 @@ def
   ok (i, c)
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 147:39-147:50 -/
+    Source: 'src/verify.rs', lines 151:39-151:50 -/
 def
   verify.VerifyingKey.from_bytes.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : verify.VerifyingKey.from_bytes.closure_1) (i : Std.Usize) :
@@ -1849,7 +1848,7 @@ def
   ok i1
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure#1}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 147:39-147:50 -/
+    Source: 'src/verify.rs', lines 151:39-151:50 -/
 @[reducible]
 def
   verify.VerifyingKey.from_bytes.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -1860,7 +1859,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure#1}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 147:39-147:50 -/
+    Source: 'src/verify.rs', lines 151:39-151:50 -/
 @[reducible]
 def
   verify.VerifyingKey.from_bytes.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizeU8
@@ -1873,12 +1872,12 @@ def
 }
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure}]
-    Source: 'src/verify.rs', lines 146:36-146:44 -/
+    Source: 'src/verify.rs', lines 150:36-150:44 -/
 @[reducible]
 def verify.VerifyingKey.from_bytes.closure := Slice Std.U8
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 146:36-146:44 -/
+    Source: 'src/verify.rs', lines 150:36-150:44 -/
 def
   verify.VerifyingKey.from_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : verify.VerifyingKey.from_bytes.closure) (tupled_args : Std.Usize) :
@@ -1888,7 +1887,7 @@ def
   ok (i, c)
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 146:36-146:44 -/
+    Source: 'src/verify.rs', lines 150:36-150:44 -/
 def
   verify.VerifyingKey.from_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : verify.VerifyingKey.from_bytes.closure) (i : Std.Usize) :
@@ -1900,7 +1899,7 @@ def
   ok i1
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 146:36-146:44 -/
+    Source: 'src/verify.rs', lines 150:36-150:44 -/
 @[reducible]
 def
   verify.VerifyingKey.from_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -1911,7 +1910,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 146:36-146:44 -/
+    Source: 'src/verify.rs', lines 150:36-150:44 -/
 @[reducible]
 def
   verify.VerifyingKey.from_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
@@ -1924,7 +1923,7 @@ def
 }
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::from_bytes]:
-    Source: 'src/verify.rs', lines 143:4-149:5
+    Source: 'src/verify.rs', lines 147:4-153:5
     Visibility: public -/
 def verify.VerifyingKey.from_bytes
   (bytes : Array Std.U8 36#usize) : Result verify.VerifyingKey := do
@@ -1941,12 +1940,12 @@ def verify.VerifyingKey.from_bytes
   ok { p := a, root := a1 }
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}]
-    Source: 'src/verify.rs', lines 154:29-154:81 -/
+    Source: 'src/verify.rs', lines 158:29-158:81 -/
 @[reducible]
 def verify.VerifyingKey.to_bytes.closure := verify.VerifyingKey
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/verify.rs', lines 154:29-154:81 -/
+    Source: 'src/verify.rs', lines 158:29-158:81 -/
 def
   verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : verify.VerifyingKey.to_bytes.closure) (tupled_args : Std.Usize) :
@@ -1961,7 +1960,7 @@ def
     ok (i1, c)
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/verify.rs', lines 154:29-154:81 -/
+    Source: 'src/verify.rs', lines 158:29-158:81 -/
 def
   verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : verify.VerifyingKey.to_bytes.closure) (i : Std.Usize) :
@@ -1973,7 +1972,7 @@ def
   ok i1
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnOnce<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 154:29-154:81 -/
+    Source: 'src/verify.rs', lines 158:29-158:81 -/
 @[reducible]
 def
   verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -1984,7 +1983,7 @@ def
 }
 
 /-- Trait implementation: [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{impl core::ops::function::FnMut<(usize,), u8> for leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes::{closure}<'_0, '_1>}]
-    Source: 'src/verify.rs', lines 154:29-154:81 -/
+    Source: 'src/verify.rs', lines 158:29-158:81 -/
 @[reducible]
 def verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
   : core.ops.function.FnMut verify.VerifyingKey.to_bytes.closure Std.Usize
@@ -1996,7 +1995,7 @@ def verify.VerifyingKey.to_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
 }
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::to_bytes]:
-    Source: 'src/verify.rs', lines 153:4-155:5
+    Source: 'src/verify.rs', lines 157:4-159:5
     Visibility: public -/
 def verify.VerifyingKey.to_bytes
   (self : verify.VerifyingKey) : Result (Array Std.U8 36#usize) := do
@@ -2005,7 +2004,7 @@ def verify.VerifyingKey.to_bytes
     self
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::root_from_sig]: loop body 0:
-    Source: 'src/verify.rs', lines 174:8-186:5 -/
+    Source: 'src/verify.rs', lines 178:8-187:5 -/
 @[rust_loop_body]
 def verify.VerifyingKey.root_from_sig_loop.body
   (a : Array Std.U8 18#usize) (index : Std.Usize)
@@ -2031,15 +2030,15 @@ def verify.VerifyingKey.root_from_sig_loop.body
     let o1 ← verify.wots_pk_from_sig «at» m wots
     match o1 with
     | none => ok (done none)
-    | some pk =>
+    | some value =>
       let m1 ←
         verify.climb
           verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
-          node pk «at».leaf path1
+          node value «at».leaf path1
       ok (cont (iter1, next, m1))
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::root_from_sig]: loop 0:
-    Source: 'src/verify.rs', lines 174:8-186:5 -/
+    Source: 'src/verify.rs', lines 178:8-187:5 -/
 @[rust_loop]
 def verify.VerifyingKey.root_from_sig_loop
   (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.Iter
@@ -2053,7 +2052,7 @@ def verify.VerifyingKey.root_from_sig_loop
     (iter, rest, m)
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::root_from_sig]:
-    Source: 'src/verify.rs', lines 169:4-186:5 -/
+    Source: 'src/verify.rs', lines 173:4-187:5 -/
 def verify.VerifyingKey.root_from_sig
   (self : verify.VerifyingKey) (message : Array Std.U8 36#usize)
   (signature : Array Std.U8 5646#usize) :
@@ -2075,7 +2074,7 @@ def verify.VerifyingKey.root_from_sig
   verify.VerifyingKey.root_from_sig_loop iter self.p rest1 index m
 
 /-- [leansphincs::verify::{leansphincs::verify::VerifyingKey}::verify]:
-    Source: 'src/verify.rs', lines 162:4-167:5
+    Source: 'src/verify.rs', lines 166:4-171:5
     Visibility: public -/
 def verify.VerifyingKey.verify
   (self : verify.VerifyingKey) (message : Array Std.U8 36#usize)

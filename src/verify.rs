@@ -1,4 +1,4 @@
-#![allow(clippy::question_mark, reason = "Aeneas does not yet model ? on Option")]
+#![allow(clippy::chunks_exact_to_as_chunks, reason = "Aeneas lacks as_chunks")]
 
 use crate::Error;
 use crate::hash::{CHAIN, ENCODING, FORS_ROOTS, FORS_TREE, Hash, Position, TREE, WOTS_PK, adrs, th};
@@ -6,6 +6,16 @@ use crate::keccak::keccak256;
 use crate::params::{
     A, FORS_LEN, FRAME, K, LAYERS, MESSAGE_LEN, N, OPENING_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN, T, V, W, WOTS_LEN,
 };
+
+// Aeneas does not model `?` on Option yet. Expand it to an ordinary match.
+macro_rules! try_some {
+    ($expr:expr) => {
+        match $expr {
+            Some(value) => value,
+            None => return None,
+        }
+    };
+}
 
 // All callers split fixed-size inputs at the field boundaries in params.rs.
 fn read<const L: usize>(bytes: &[u8]) -> [u8; L] {
@@ -22,13 +32,17 @@ pub fn chain(at: Position, i: usize, mut value: Hash, mut start: usize, stop: us
     value
 }
 
+fn sum(values: &[usize]) -> usize {
+    let mut total = 0;
+    for &value in values {
+        total += value;
+    }
+    total
+}
+
 pub fn digits_from_hash(h: &Hash) -> Option<[usize; V]> {
     let x: [usize; V] = core::array::from_fn(|i| usize::from((h[i / 2] >> (4 - 4 * (i % 2))) & 15));
-    let mut sum = 0;
-    for &digit in &x {
-        sum += digit;
-    }
-    if sum == T { Some(x) } else { None }
+    if sum(&x) == T { Some(x) } else { None }
 }
 
 pub fn digits(at: Position, m: &Hash, counter: [u8; 4]) -> Option<[usize; V]> {
@@ -38,16 +52,11 @@ pub fn digits(at: Position, m: &Hash, counter: [u8; 4]) -> Option<[usize; V]> {
 
 pub fn wots_pk_from_sig(at: Position, m: &Hash, sig: &[u8]) -> Option<Hash> {
     let (counter, values) = sig.split_at(4);
-    let Some(x) = digits(at, m, read(counter)) else {
-        return None;
-    };
+    let x = try_some!(digits(at, m, read(counter)));
     let mut ends = [0; V * N];
-    let mut i = 0;
-    while i < V {
-        let from = i * N;
-        let end = chain(at, i, read(&values[from..from + N]), x[i], W - 1);
-        ends[from..from + N].copy_from_slice(&end);
-        i += 1;
+    for (i, value) in values.chunks_exact(N).enumerate() {
+        let end = chain(at, i, read(value), x[i], W - 1);
+        ends[i * N..i * N + N].copy_from_slice(&end);
     }
     Some(at.th(WOTS_PK, 0, 0, &ends))
 }
@@ -57,18 +66,17 @@ pub fn tree_node(p: &Hash, layer: usize, tree: usize) -> impl Fn(usize, usize, &
 }
 
 pub fn climb(node: impl Fn(usize, usize, &[u8]) -> Hash, mut value: Hash, index: usize, path: &[u8]) -> Hash {
-    let mut z = 0;
-    while z < path.len() / N {
-        let sibling = &path[z * N..z * N + N];
-        let mut children = [0; 2 * N];
-        if (index >> z) & 1 == 0 {
-            children[..N].copy_from_slice(&value);
-            children[N..].copy_from_slice(sibling);
+    for (level, sibling) in path.chunks_exact(N).enumerate() {
+        let sibling: Hash = read(sibling);
+        let (left, right) = if (index >> level) & 1 == 0 {
+            (value, sibling)
         } else {
-            children[..N].copy_from_slice(sibling);
-            children[N..].copy_from_slice(&value);
-        }
-        z += 1;
+            (sibling, value)
+        };
+        let mut children = [0; 2 * N];
+        children[..N].copy_from_slice(&left);
+        children[N..].copy_from_slice(&right);
+        let z = level + 1;
         value = node(z, index >> z, &children);
     }
     value
@@ -80,16 +88,13 @@ pub fn fors_node(at: Position, c: usize) -> impl Fn(usize, usize, &[u8]) -> Hash
 
 pub fn fors_pk_from_sig(at: Position, indices: &[usize; K], sig: &[u8]) -> Hash {
     let mut roots = [0; K * N];
-    let mut c = 0;
-    while c < K {
+    for (c, opening) in sig.chunks_exact(OPENING_LEN).enumerate() {
         let node = fors_node(at, c);
         let s = indices[c];
-        let from = c * OPENING_LEN;
-        let (secret, path) = sig[from..from + OPENING_LEN].split_at(N);
+        let (secret, path) = opening.split_at(N);
         let leaf = node(0, s, secret);
         let root = climb(node, leaf, s, path);
         roots[c * N..c * N + N].copy_from_slice(&root);
-        c += 1;
     }
     at.th(FORS_ROOTS, 0, 0, &roots)
 }
@@ -113,9 +118,8 @@ pub fn digest(r: &Hash, p: &Hash, root: &Hash, m: &[u8; MESSAGE_LEN]) -> (usize,
     )
 }
 
-pub const fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
-    const OFFSETS: [usize; 3] = [0, LAYERS[0], LAYERS[0] + LAYERS[1]];
-    let e = index >> OFFSETS[layer];
+pub fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
+    let e = index >> sum(&LAYERS[..layer]);
     Position {
         p,
         layer,
@@ -176,10 +180,7 @@ impl VerifyingKey {
             let (wots, path) = rest.split_at(WOTS_LEN);
             let (path, next) = path.split_at(height * N);
             let node = tree_node(at.p, at.layer, at.tree);
-            let Some(pk) = wots_pk_from_sig(at, &m, wots) else {
-                return None;
-            };
-            m = climb(node, pk, at.leaf, path);
+            m = climb(node, try_some!(wots_pk_from_sig(at, &m, wots)), at.leaf, path);
             rest = next;
         }
         Some(m)

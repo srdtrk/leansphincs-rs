@@ -45,45 +45,54 @@ theorem mkNode (p : Position) (i : Usize) :
   exact (WP.spec_ok _).mpr rfl
 
 theorem fors_loop (hk : KeccakCorrect) (pos : Position) (indices : Indices) (sig : Slice U8)
-    (init : Buf 288#usize) (h0 : pos.layer.val = 0) (hs : sig.length = 3168)
+    (init : Buf 288#usize) (it : ChunkIter) (hz : it.count.val = 0)
+    (hi : remaining sig 198 it) (h0 : pos.layer.val = 0) (hs : sig.length = 3168)
     (hb : ∀ s ∈ indices.val, s.val < 1024) :
-    verify.fors_pk_from_sig_loop pos.p pos.layer pos.tree pos.leaf indices sig init 0#usize ⦃ out =>
+    verify.fors_pk_from_sig_loop it pos.p pos.layer pos.tree pos.leaf indices init ⦃ out =>
       bytes out.val = (roots pos indices sig).flatten ⦄ := by
   let rs := roots pos indices sig
   have hc := Spec.toChunks_mul 198 (by decide) 16 (bytes sig.val) (by simpa [bytes] using hs)
   have hr : rs.length = 16 := by simp [rs, roots, Spec.chunks, Spec.N, Spec.A, hc]
   unfold verify.fors_pk_from_sig_loop
-  apply loop.spec_decr_nat (fun (_,i) => 16-i.val) (fun (buf,i) => Collected rs buf.val i.val)
-  · rintro ⟨buf,i⟩ h
-    simp only [verify.fors_pk_from_sig_loop.body, params.K, params.N, params.OPENING_LEN, params.A] at *
-    split
-    · rename_i hi
-      have hir : i.val < rs.length := by scalar_tac
-      have hi' : i.val < 16 := by omega
-      have hn := fors_node hk pos h0 i
-      have ht := fors_path hk pos h0 i
+  apply loop.spec_decr_nat (fun (iter,_) => 16-iter.count.val)
+    (fun (iter,buf) => remaining sig 198 iter ∧ Collected rs buf.val iter.count.val)
+  · rintro ⟨iter,buf⟩ h
+    simp only [verify.fors_pk_from_sig_loop.body, params.N] at *
+    obtain ⟨hrm,h⟩ := h
+    by_cases hlt : iter.count.val < 16
+    · apply WP.spec_bind (chunkSome sig 198 iter hrm (by decide) (by omega))
+      rintro ⟨o,next⟩ ⟨opening,ho,hop,hval,hcount,hnext⟩
+      simp only at ho hcount hnext
+      subst o
+      have hn := fors_node hk pos h0 iter.count
+      have ht := fors_path hk pos h0 iter.count
       step with mkNode as ⟨n,hn'⟩
       subst n
       step as ⟨s, hs'⟩
       have hbound : s.val < 1024 := hb s (by rw [hs']; exact List.getElem_mem _)
       step*
-      all_goals try scalar_tac
-      constructor
-      · rw [s2_post2, s4_post, s3_post, Array.val_to_slice, i5_post, c1_post]
-        refine collect_next rs buf.val i.val root hir (by scalar_tac) h ?_
-        rw [root_post, leaf_post]
-        have he : i3.val = 198 := by scalar_tac
-        simp [rs, roots, Spec.chunks, Spec.N, Spec.A, hc, hs', secret_post2, secret_post3,
-          s1_post, List.slice, i4_post, from_post, he]
-      · omega
-    · exact WP.spec_ok _ |>.mpr (collect_done rs buf.val i.val h (by scalar_tac) (by scalar_tac))
-  · simp [Collected, bytes]
+      refine ⟨hnext,?_,by omega⟩
+      rw [s1_post2, s3_post, s2_post, Array.val_to_slice, i3_post, hcount]
+      refine collect_next rs buf.val iter.count.val root (by omega) (by scalar_tac) h ?_
+      rw [root_post, leaf_post]
+      simp [rs, roots, Spec.chunks, Spec.N, Spec.A, hc, hs', secret_post2, secret_post3, hval, bytes]
+    · apply WP.spec_bind (chunkNone sig 198 iter hrm (by decide) (by omega))
+      rintro ⟨o,next⟩ ho
+      simp only at ho
+      subst o
+      exact WP.spec_ok _ |>.mpr (collect_done rs buf.val iter.count.val h (by omega) (by scalar_tac))
+  · simp [hi,hz,Collected,bytes]
 
 theorem fors (hk : KeccakCorrect) : ForsCorrect := by
   intro pos is sig h0 hs hb
   have hl := fors_loop hk pos is sig
   have ht := posTh hk
-  unfold verify.fors_pk_from_sig
+  unfold verify.fors_pk_from_sig params.OPENING_LEN params.N params.A
+  step
+  step
+  step with beginChunks
+  simp only [core.iter.traits.iterator.Iterator.enumerate.trait_default,
+    core.iter.traits.iterator.Iterator.enumerate.default,bind_ok]
   step*
   simp_all [roots, Spec.forsPkFromSig, run_mapM, hash.FORS_ROOTS, Spec.FORS_ROOTS, bytes]
 

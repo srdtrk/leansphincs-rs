@@ -124,7 +124,6 @@ fn squeeze_block(state: &State, out: &mut [u8]) {
     }
 }
 
-// Keep the parts generic so Aeneas can translate loops over nested slice references.
 // Out-of-line so the rare multi-block path does not bloat single-block callers.
 #[inline(never)]
 fn sponge<'a>(suffix: u8, parts: &[impl Copy + Into<&'a [u8]>], mut out: &mut [u8]) {
@@ -168,6 +167,8 @@ pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
     keccak256_parts(parts)
 }
 
+// Aeneas cannot iterate over nested borrows. Keep the loops generic here
+// and in sponge so callers can still pass a slice of byte slices.
 #[inline]
 fn keccak256_parts<'a, const L: usize>(parts: &[impl Copy + Into<&'a [u8]>]) -> [u8; L] {
     let mut total = 0_usize;

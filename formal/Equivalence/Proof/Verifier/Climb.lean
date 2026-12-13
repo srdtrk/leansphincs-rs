@@ -1,4 +1,5 @@
 import Equivalence.Proof.Verifier.Hash
+import Equivalence.Proof.Verifier.Chunks
 import Proof.Spec.BridgeKeygen
 
 open Aeneas Aeneas.Std Result
@@ -23,47 +24,49 @@ theorem climb {T : Type} (inst : RustNode T) (node : T) (f : Node)
     verify.climb inst node v index path ⦃ y =>
       bytes y.val = run (Spec.climb f (bytes v.val) index.val (Spec.chunks (bytes path.val) Spec.N)) ⦄ := by
   let finish (x : Hash) (z : Nat) := tailClimb f (bytes x.val) index.val (bytes path.val) z
-  unfold verify.climb verify.climb_loop
-  apply loop.spec_decr_nat (fun (_, z) => path.length / 18 - z.val)
-    (fun (x,z) => finish x z.val = finish v 0)
-  · rintro ⟨x,z⟩ h
+  unfold verify.climb params.N
+  step with beginChunks as ⟨ce,hce⟩
+  simp only [core.iter.traits.iterator.Iterator.enumerate.trait_default,
+    core.iter.traits.iterator.Iterator.enumerate.default,bind_ok,verify.climb_loop]
+  apply loop.spec_decr_nat (fun (it,_) => path.length / 18 - it.count.val)
+    (fun (it,x) => remaining path 18 it ∧ finish x it.count.val = finish v 0)
+  · rintro ⟨it,x⟩ h
     simp only [verify.climb_loop.body, params.N] at *
+    obtain ⟨hr,h⟩ := h
     have hw : 18 < System.Platform.numBits := by cases System.Platform.numBits_eq <;> omega
-    step as ⟨height, hh⟩
-    split
-    · rename_i hz
-      have hz' : z.val < path.length / 18 := by scalar_tac
-      step*
-      have hsib : sibling.length = 18 := by omega
-      have hbit : i5 = 0#usize ↔ index.val / 2^z.val % 2 = 0 := by
-        rw [show i5 = 0#usize ↔ i5.val = (0#usize).val from ⟨UScalar.val_eq_of_eq, UScalar.eq_of_val_eq⟩]
-        simp [i5_post, i4_post, Nat.shiftRight_eq_div_pow]
-      have hpath : (bytes path.val).drop (z.val * 18) ≠ [] := by
+    by_cases hz : it.count.val < path.length / 18
+    · apply WP.spec_bind (chunkSome path 18 it hr (by decide) (by omega))
+      rintro ⟨o,it'⟩ ⟨sib,ho,hlen',hsib,hcount,hr'⟩
+      simp only at ho hcount hr'
+      subst o
+      step
+      step
+      step
+      have hbit : i1 = 0#usize ↔ index.val / 2^it.count.val % 2 = 0 := by
+        rw [show i1 = 0#usize ↔ i1.val = (0#usize).val from ⟨UScalar.val_eq_of_eq, UScalar.eq_of_val_eq⟩]
+        simp [i1_post, i_post, Nat.shiftRight_eq_div_pow]
+      have hpath : (bytes path.val).drop (it.count.val * 18) ≠ [] := by
         simp [bytes]
-        change z.val * 18 < path.length
+        change it.count.val * 18 < path.length
         omega
       unfold finish tailClimb Spec.chunks at h
       rw [Spec.toChunks_eq_cons _ (by decide) _ hpath, List.zipIdx_cons, List.foldlM_cons, run_bind] at h
-      refine WP.spec_bind (Pₘ := fun a : Buf 36#usize =>
-        a.val = if i5 = 0#usize then x.val ++ sibling.val else sibling.val ++ x.val) ?_ ?_
-      · split <;> step* <;> simp_all [List.setSlice!, List.slice, List.take_take,
-          show x.val.take 18 = x.val by apply List.take_of_length_le; simp]
-      · intro children hc
-        step*
-        · rw [i6_post, Nat.shiftRight_eq_div_pow]
-          exact Nat.div_le_self ..
-        · constructor
-          · apply Eq.trans _ h
-            simp only [finish, tailClimb, value1_post, s_post, Array.val_to_slice, hc,
-              hbit, z1_post, i6_post, Nat.shiftRight_eq_div_pow, sibling_post, i3_post, i2_post,
-              List.slice, Nat.add_sub_cancel_left, Spec.chunks, List.drop_drop, Nat.add_mul, one_mul]
-            split <;> simp [bytes]
-          · omega
-    · rename_i hz
-      have hz' : path.length ≤ z.val * 18 := by scalar_tac
-      have he : (bytes path.val).drop (z.val * 18) = [] := List.drop_eq_nil_of_le (by simpa [bytes] using hz')
+      split <;> step*
+      all_goals try scalar_tac
+      all_goals try (rw [i2_post, Nat.shiftRight_eq_div_pow]; exact Nat.div_le_self ..)
+      all_goals
+        refine ⟨hr', ?_, by omega⟩
+        apply Eq.trans _ h
+        simp_all [finish,tailClimb, Spec.chunks, bytes, List.setSlice!, List.slice, List.take_take,
+          Nat.shiftRight_eq_div_pow, List.drop_drop, Nat.add_mul, show x.val.take 18 = x.val by
+            apply List.take_of_length_le; simp]
+    · apply WP.spec_bind (chunkNone path 18 it hr (by decide) (by omega))
+      rintro ⟨o,it'⟩ ho
+      simp only at ho
+      subst o
+      have he : (bytes path.val).drop (it.count.val * 18) = [] := List.drop_eq_nil_of_le (by simp [bytes]; change path.length ≤ _; omega)
       simp [finish, tailClimb, he, Spec.chunks, show ([] : Spec.Bytes).toChunks 18 = [] by rfl] at h
-      simpa [Spec.climb, Spec.chunks, Spec.N] using h
-  · simp [finish]
+      simpa [Spec.climb, Spec.chunks, Spec.N, WP.spec_ok] using h
+  · exact ⟨hce,rfl⟩
 
 end Equivalence
