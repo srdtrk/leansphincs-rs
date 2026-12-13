@@ -17,7 +17,8 @@ macro_rules! try_some {
     };
 }
 
-// All callers split fixed-size inputs at the field boundaries in params.rs.
+// Aeneas lacks `split_first_chunk` and `as_chunks`. Callers use `split_at` or
+// `chunks_exact` to supply exactly L bytes, which we copy into an array here.
 fn read<const L: usize>(bytes: &[u8]) -> [u8; L] {
     let mut out = [0; L];
     out.copy_from_slice(bytes);
@@ -25,6 +26,7 @@ fn read<const L: usize>(bytes: &[u8]) -> [u8; L] {
 }
 
 pub fn chain(at: Position, i: usize, mut value: Hash, mut start: usize, stop: usize) -> Hash {
+    // Aeneas cannot translate `(start..stop).fold(...)` yet.
     while start < stop {
         value = at.th(CHAIN, i, start, &value);
         start += 1;
@@ -32,6 +34,7 @@ pub fn chain(at: Position, i: usize, mut value: Hash, mut start: usize, stop: us
     value
 }
 
+// Aeneas models iteration over a borrowed slice but lacks `Iterator::sum`.
 fn sum(values: &[usize]) -> usize {
     let mut total = 0;
     for &value in values {
@@ -53,6 +56,7 @@ pub fn digits(at: Position, m: &Hash, counter: [u8; 4]) -> Option<[usize; V]> {
 pub fn wots_pk_from_sig(at: Position, m: &Hash, sig: &[u8]) -> Option<Hash> {
     let (counter, values) = sig.split_at(4);
     let x = try_some!(digits(at, m, read(counter)));
+    // Keep WOTS ends, Merkle children and FORS roots flat because Aeneas lacks `as_flattened`.
     let mut ends = [0; V * N];
     for (i, value) in values.chunks_exact(N).enumerate() {
         let end = chain(at, i, read(value), x[i], W - 1);
@@ -99,6 +103,8 @@ pub fn fors_pk_from_sig(at: Position, indices: &[usize; K], sig: &[u8]) -> Hash 
     at.th(FORS_ROOTS, 0, 0, &roots)
 }
 
+// Read bits MSB first with the same explicit loop as `chain` because Aeneas
+// cannot translate a range followed by `fold`.
 fn bits(d: &[u8; 24], from: usize, count: usize) -> usize {
     let mut n = 0;
     let mut i = from;
@@ -171,6 +177,8 @@ impl VerifyingKey {
     }
 
     fn root_from_sig(&self, message: &[u8; MESSAGE_LEN], signature: &[u8; SIGNATURE_LEN]) -> Option<Hash> {
+        // Aeneas lacks `split_first_chunk` and `split_at_checked`. The Lean proof
+        // checks that each split stays within the fixed-size signature.
         let (r, rest) = signature.split_at(N);
         let (fors, mut rest) = rest.split_at(FORS_LEN);
         let (index, indices) = digest(&read(r), &self.p, &self.root, message);

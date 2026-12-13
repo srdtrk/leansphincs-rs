@@ -100,6 +100,8 @@ fn keccak_f(state: &mut State) {
     *state = s;
 }
 
+// Both block operations index lanes explicitly because Aeneas lacks
+// `as_chunks` and `as_chunks_mut`.
 #[inline]
 fn xor_block(state: &mut State, block: &[u8; RATE]) {
     let mut i = 0;
@@ -147,6 +149,7 @@ fn sponge<'a>(suffix: u8, parts: &[impl Copy + Into<&'a [u8]>], mut out: &mut [u
     block[at] ^= suffix;
     block[RATE - 1] ^= 0x80;
     xor_block(&mut state, &block);
+    // Aeneas models `split_at_mut` but lacks `chunks_mut`.
     while !out.is_empty() {
         let (out_block, rest) = out.split_at_mut(out.len().min(RATE));
         keccak_f(&mut state);
