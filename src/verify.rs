@@ -1,4 +1,4 @@
-#![allow(clippy::question_mark, reason = "Aeneas cannot yet model the Try trait used by ?")]
+#![allow(clippy::question_mark, reason = "Aeneas does not yet model ? on Option")]
 
 use crate::Error;
 use crate::hash::{CHAIN, ENCODING, FORS_ROOTS, FORS_TREE, Hash, Position, TREE, WOTS_PK, adrs, th};
@@ -23,26 +23,24 @@ pub fn chain(at: Position, i: usize, mut value: Hash, mut start: usize, stop: us
 }
 
 pub fn digits_from_hash(h: &Hash) -> Option<[usize; V]> {
-    let mut x = [0; V];
+    let x: [usize; V] = core::array::from_fn(|i| usize::from((h[i / 2] >> (4 - 4 * (i % 2))) & 15));
     let mut sum = 0;
-    let mut i = 0;
-    while i < V {
-        let digit = usize::from((h[i / 2] >> (4 - 4 * (i % 2))) & 15);
-        x[i] = digit;
+    for &digit in &x {
         sum += digit;
-        i += 1;
     }
     if sum == T { Some(x) } else { None }
 }
 
-fn digits(at: Position, m: &Hash, counter: &[u8]) -> Option<[usize; V]> {
-    let h: Hash = keccak256(&[at.p, &at.adrs(ENCODING, 0, 0), m, counter]);
+pub fn digits(at: Position, m: &Hash, counter: [u8; 4]) -> Option<[usize; V]> {
+    let h: Hash = keccak256(&[at.p, &at.adrs(ENCODING, 0, 0), m, &counter]);
     digits_from_hash(&h)
 }
 
-fn wots_pk_from_sig(at: Position, m: &Hash, sig: &[u8]) -> Option<Hash> {
+pub fn wots_pk_from_sig(at: Position, m: &Hash, sig: &[u8]) -> Option<Hash> {
     let (counter, values) = sig.split_at(4);
-    let Some(x) = digits(at, m, counter) else { return None };
+    let Some(x) = digits(at, m, read(counter)) else {
+        return None;
+    };
     let mut ends = [0; V * N];
     let mut i = 0;
     while i < V {
@@ -58,7 +56,7 @@ pub fn tree_node(p: &Hash, layer: usize, tree: usize) -> impl Fn(usize, usize, &
     move |z, i, x| th(p, &adrs(layer, tree, TREE, 0, z, i), x)
 }
 
-fn climb(node: impl Fn(usize, usize, &[u8]) -> Hash, mut value: Hash, index: usize, path: &[u8]) -> Hash {
+pub fn climb(node: impl Fn(usize, usize, &[u8]) -> Hash, mut value: Hash, index: usize, path: &[u8]) -> Hash {
     let mut z = 0;
     while z < path.len() / N {
         let sibling = &path[z * N..z * N + N];
@@ -76,11 +74,11 @@ fn climb(node: impl Fn(usize, usize, &[u8]) -> Hash, mut value: Hash, index: usi
     value
 }
 
-fn fors_node(at: Position, c: usize) -> impl Fn(usize, usize, &[u8]) -> Hash {
+pub fn fors_node(at: Position, c: usize) -> impl Fn(usize, usize, &[u8]) -> Hash {
     move |z, i, x| at.th(FORS_TREE, z, (c << (A - z)) + i, x)
 }
 
-fn fors_pk_from_sig(at: Position, indices: &[usize; K], sig: &[u8]) -> Hash {
+pub fn fors_pk_from_sig(at: Position, indices: &[usize; K], sig: &[u8]) -> Hash {
     let mut roots = [0; K * N];
     let mut c = 0;
     while c < K {
@@ -108,17 +106,11 @@ fn bits(d: &[u8; 24], from: usize, count: usize) -> usize {
 
 // FIPS 205 byte-aligned layout: bytes 0..20 FORS indices, 20..23 low 23 bits (tree), 23 low 5 bits (leaf).
 pub fn digest(r: &Hash, p: &Hash, root: &Hash, m: &[u8; MESSAGE_LEN]) -> (usize, [usize; K]) {
-    parse_digest(&keccak256(&[r, p, root, FRAME, m]))
-}
-
-fn parse_digest(d: &[u8; 24]) -> (usize, [usize; K]) {
-    let mut indices = [0; K];
-    let mut c = 0;
-    while c < K {
-        indices[c] = bits(d, A * c, A);
-        c += 1;
-    }
-    ((bits(d, 161, 23) << 5) | bits(d, 187, 5), indices)
+    let d: [u8; 24] = keccak256(&[r, p, root, FRAME, m]);
+    (
+        (bits(&d, 161, 23) << 5) | bits(&d, 187, 5),
+        core::array::from_fn(|c| bits(&d, A * c, A)),
+    )
 }
 
 pub const fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
@@ -151,8 +143,8 @@ impl VerifyingKey {
     pub fn from_bytes(bytes: &[u8; PUBLIC_KEY_LEN]) -> Self {
         let (p, root) = bytes.split_at(N);
         Self {
-            p: read(p),
-            root: read(root),
+            p: core::array::from_fn(|i| p[i]),
+            root: core::array::from_fn(|i| root[i]),
         }
     }
 
@@ -176,26 +168,20 @@ impl VerifyingKey {
 
     fn root_from_sig(&self, message: &[u8; MESSAGE_LEN], signature: &[u8; SIGNATURE_LEN]) -> Option<Hash> {
         let (r, rest) = signature.split_at(N);
-        let (fors, rest) = rest.split_at(FORS_LEN);
+        let (fors, mut rest) = rest.split_at(FORS_LEN);
         let (index, indices) = digest(&read(r), &self.p, &self.root, message);
-        let m = fors_pk_from_sig(position(&self.p, index, 0), &indices, fors);
-        let (s0, rest) = rest.split_at(WOTS_LEN + LAYERS[0] * N);
-        let (s1, s2) = rest.split_at(WOTS_LEN + LAYERS[1] * N);
-        let Some(m) = verify_layer(&self.p, index, 0, &m, s0) else {
-            return None;
-        };
-        let Some(m) = verify_layer(&self.p, index, 1, &m, s1) else {
-            return None;
-        };
-        verify_layer(&self.p, index, 2, &m, s2)
+        let mut m = fors_pk_from_sig(position(&self.p, index, 0), &indices, fors);
+        for (layer, &height) in LAYERS.iter().enumerate() {
+            let at = position(&self.p, index, layer);
+            let (wots, path) = rest.split_at(WOTS_LEN);
+            let (path, next) = path.split_at(height * N);
+            let node = tree_node(at.p, at.layer, at.tree);
+            let Some(pk) = wots_pk_from_sig(at, &m, wots) else {
+                return None;
+            };
+            m = climb(node, pk, at.leaf, path);
+            rest = next;
+        }
+        Some(m)
     }
-}
-
-fn verify_layer(p: &Hash, index: usize, layer: usize, m: &Hash, sig: &[u8]) -> Option<Hash> {
-    let at = position(p, index, layer);
-    let (wots, path) = sig.split_at(WOTS_LEN);
-    let Some(pk) = wots_pk_from_sig(at, m, wots) else {
-        return None;
-    };
-    Some(climb(tree_node(p, layer, at.tree), pk, at.leaf, path))
 }

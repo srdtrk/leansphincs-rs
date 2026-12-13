@@ -10,7 +10,7 @@ set_option maxHeartbeats 3000000
 open leansphincs.hash
 abbrev Digits := Aeneas.Std.Array Usize 36#usize
 
-def DigitsCorrect : Prop := ∀ (pos : Position) (m : Hash) (counter : Slice U8),
+def DigitsCorrect : Prop := ∀ (pos : Position) (m : Hash) (counter : Buf 4#usize),
   verify.digits pos m counter ⦃ o =>
     let ds := run (Spec.digits (bytes pos.p.val) pos.layer.val pos.tree.val pos.leaf.val
       (bytes m.val) (bytes counter.val))

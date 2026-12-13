@@ -16,11 +16,9 @@ type State = [u64; 25];
 
 // Kept out-of-line with `&RC` and in-place ρ/π/χ so all 25 lanes stay in registers.
 #[inline(never)]
-const fn keccak_f(state: &mut State) {
+fn keccak_f(state: &mut State) {
     let mut s = *state;
-    let mut round = 0;
-    while round < RC.len() {
-        let rc = RC[round];
+    for &rc in &RC {
         let c0 = s[0] ^ s[5] ^ s[10] ^ s[15] ^ s[20];
         let c1 = s[1] ^ s[6] ^ s[11] ^ s[16] ^ s[21];
         let c2 = s[2] ^ s[7] ^ s[12] ^ s[17] ^ s[22];
@@ -88,19 +86,16 @@ const fn keccak_f(state: &mut State) {
         s[7] = s[10].rotate_left(3);
         s[10] = t.rotate_left(1);
 
-        let mut row = 0;
-        while row < 25 {
+        for &row in &[0, 5, 10, 15, 20] {
             let (a0, a1) = (s[row], s[row + 1]);
             s[row] = a0 ^ (!a1 & s[row + 2]);
             s[row + 1] = a1 ^ (!s[row + 2] & s[row + 3]);
             s[row + 2] ^= !s[row + 3] & s[row + 4];
             s[row + 3] ^= !s[row + 4] & a0;
             s[row + 4] ^= !a0 & a1;
-            row += 5;
         }
 
         s[0] ^= rc;
-        round += 1;
     }
     *state = s;
 }
@@ -129,78 +124,78 @@ fn squeeze_block(state: &State, out: &mut [u8]) {
     }
 }
 
-struct Sponge {
-    state: State,
-    block: [u8; RATE],
-    at: usize,
-}
-
-impl Sponge {
-    const fn new() -> Self {
-        Self {
-            state: [0; 25],
-            block: [0; RATE],
-            at: 0,
-        }
-    }
-
-    #[inline]
-    fn absorb(&mut self, mut part: &[u8]) {
+// Keep the parts generic so Aeneas can translate loops over nested slice references.
+// Out-of-line so the rare multi-block path does not bloat single-block callers.
+#[inline(never)]
+fn sponge<'a>(suffix: u8, parts: &[impl Copy + Into<&'a [u8]>], mut out: &mut [u8]) {
+    let mut state: State = [0; 25];
+    let mut block = [0; RATE];
+    let mut at = 0;
+    for &part in parts {
+        let mut part = part.into();
         while !part.is_empty() {
-            let (now, later) = part.split_at(part.len().min(RATE - self.at));
-            self.block[self.at..self.at + now.len()].copy_from_slice(now);
-            self.at += now.len();
-            part = later;
-            if self.at == RATE {
-                xor_block(&mut self.state, &self.block);
-                keccak_f(&mut self.state);
-                self.at = 0;
+            let (now, later) = part.split_at(part.len().min(RATE - at));
+            block[at..at + now.len()].copy_from_slice(now);
+            (at, part) = (at + now.len(), later);
+            if at == RATE {
+                xor_block(&mut state, &block);
+                keccak_f(&mut state);
+                at = 0;
             }
         }
     }
-
-    // Keep the loop generic so Aeneas need not track nested borrows across iterations.
-    fn absorb_parts<'a>(&mut self, parts: &[impl Copy + Into<&'a [u8]>]) {
-        for &part in parts {
-            self.absorb(part.into());
-        }
+    block[at..].fill(0);
+    block[at] = suffix;
+    block[RATE - 1] ^= 0x80;
+    xor_block(&mut state, &block);
+    while !out.is_empty() {
+        let (out_block, rest) = out.split_at_mut(out.len().min(RATE));
+        keccak_f(&mut state);
+        squeeze_block(&state, out_block);
+        out = rest;
     }
-
-    fn finish(&mut self, suffix: u8) {
-        let mut j = self.at;
-        while j < RATE {
-            self.block[j] = 0;
-            j += 1;
-        }
-        self.block[self.at] = suffix;
-        self.block[RATE - 1] ^= 0x80;
-        xor_block(&mut self.state, &self.block);
-    }
-
-    fn digest<const L: usize>(&mut self) -> [u8; L] {
-        const { assert!(L <= 32) };
-        self.finish(0x01);
-        keccak_f(&mut self.state);
-        let mut out = [0; L];
-        squeeze_block(&self.state, &mut out);
-        out
-    }
-}
-
-#[cfg(feature = "signing")]
-impl Drop for Sponge {
-    fn drop(&mut self) {
-        // The seed passes through here and Keccak-f is invertible.
-        zeroize::Zeroize::zeroize(&mut self.block);
-        zeroize::Zeroize::zeroize(&mut self.state);
+    // The seed passes through here and Keccak-f is invertible; wipe both buffers.
+    #[cfg(feature = "signing")]
+    {
+        zeroize::Zeroize::zeroize(&mut block);
+        zeroize::Zeroize::zeroize(&mut state);
     }
 }
 
 #[inline]
 pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
-    let mut sponge = Sponge::new();
-    sponge.absorb_parts(parts);
-    sponge.digest()
+    const { assert!(L <= 32) };
+    keccak256_parts(parts)
+}
+
+#[inline]
+fn keccak256_parts<'a, const L: usize>(parts: &[impl Copy + Into<&'a [u8]>]) -> [u8; L] {
+    let mut total = 0_usize;
+    for &part in parts {
+        let part = part.into();
+        total = total.saturating_add(part.len());
+    }
+    if total < RATE {
+        let mut block = [0; RATE];
+        let mut at = 0;
+        for &part in parts {
+            let part = part.into();
+            block[at..at + part.len()].copy_from_slice(part);
+            at += part.len();
+        }
+        block[at] = 0x01;
+        block[RATE - 1] ^= 0x80;
+        let mut state: State = [0; 25];
+        xor_block(&mut state, &block);
+        keccak_f(&mut state);
+        let mut out = [0; L];
+        squeeze_block(&state, &mut out);
+        out
+    } else {
+        let mut out = [0; L];
+        sponge(0x01, parts, &mut out);
+        out
+    }
 }
 
 #[cfg_attr(
@@ -208,13 +203,7 @@ pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
     allow(dead_code, reason = "only used by the signer to derive secrets")
 )]
 pub fn shake256(parts: &[&[u8]], out: &mut [u8]) {
-    let mut sponge = Sponge::new();
-    sponge.absorb_parts(parts);
-    sponge.finish(0x1f);
-    for out_block in out.chunks_mut(RATE) {
-        keccak_f(&mut sponge.state);
-        squeeze_block(&sponge.state, out_block);
-    }
+    sponge(0x1f, parts, out);
 }
 
 // Width >= 4 prevents LLVM from unrolling `0..W` before auto-vectorizing `keccak_f_batch`.

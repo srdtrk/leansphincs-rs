@@ -50,8 +50,9 @@ theorem last (s : KeccakState) (xs : Spec.Bytes) (h : xs.length < 136) :
   rw [rate, Nat.div_eq_of_lt h, absorbWith, absorbBlockWith, perm]
   rfl
 
-def pending (s : Sponge) := bytes (s.block.val.take s.at.val)
-def process (s : Sponge) (xs : Spec.Bytes) := absorbAll (state s.state) (pending s ++ xs)
+def pending (b : Block) (n : Usize) := bytes (b.val.take n.val)
+def process (s : Lanes) (b : Block) (n : Usize) (xs : Spec.Bytes) :=
+  absorbAll (state s) (pending b n ++ xs)
 
 theorem hash_run (xs : Spec.Bytes) :
     run (Spec.keccak256 xs) = output (absorbAll (Vector.replicate 25 0) xs) := by

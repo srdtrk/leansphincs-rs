@@ -34,7 +34,7 @@ Verification uses only forward permutation queries.
 | [Verifier](Equivalence/Proof/Verifier/Composition.lean) | Public key decoding, signature slicing, all three layers, early rejection and final root comparison. |
 | [Digest](Equivalence/Proof/Verifier/Digest.lean) and [digits](Equivalence/Proof/Verifier/Digits.lean) | Framing, FORS indices, tree and leaf indices, WOTS+C nibbles and the sum check. |
 | [FORS](Equivalence/Proof/Verifier/Fors.lean), [WOTS+C](Equivalence/Proof/Verifier/Wots.lean) and [layer](Equivalence/Proof/Verifier/Layer.lean) | Tree openings, hash chains, address construction and Merkle authentication paths. |
-| [Sponge](Equivalence/Proof/Keccak/Sponge.lean) and [permutation](Equivalence/Proof/Keccak/Permutation.lean) | Absorption across slices, padding, little-endian lanes, all 24 Keccak-f rounds and digest truncation. |
+| [Sponge](Equivalence/Proof/Keccak/Sponge.lean) and [permutation](Equivalence/Proof/Keccak/Permutation.lean) | Single-block fast path, multi-block absorption across slices, padding, little-endian lanes, all 24 Keccak-f rounds and digest truncation. |
 
 `Equivalence.keccak256` covers any number of input slices, including zero. For
 `L ≤ 32`, the result is the first `L` bytes of the upstream Keccak-256 digest of
@@ -113,6 +113,11 @@ fails, fix the proofs and rerun the target. Review both generated files and run
 
 Source line numbers are part of the generated file.
 The extraction starts at the verifier module and omits the unrelated derived Rust
-`Hash` trait implementation for `VerifyingKey`. The verifier uses explicit loops, slice
-copies and option matching to keep iterator adapters and the `Try` trait out of the
-translation. The three layers are explicit so that each may reject early.
+`Hash` trait implementation for `VerifyingKey`. The verifier iterates over the three layers
+and can reject at each one. The proof checks those iterations against the three
+explicit calls to `Spec.verifyLayer` in the upstream specification.
+
+The pinned Aeneas version models borrowed slice iterators and `core::array::from_fn`.
+The Rust code uses explicit slice copies where chunk adapters are unsupported and
+matches `Option` directly where `?` would introduce unmodeled trait calls. Private
+generic helpers let Aeneas translate the loops over Keccak input slices.

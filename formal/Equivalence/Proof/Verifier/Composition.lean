@@ -22,10 +22,21 @@ def ForsCorrect : Prop := ∀ (pos : leansphincs.hash.Position) (is : Indices) (
 
 abbrev optBytes (o : Option Hash) := o.map fun m => bytes m.val
 
-def LayerCorrect : Prop := ∀ (p : Hash) (idx layer : Usize) (m : Hash) (sig : Slice U8),
-  layer.val < 3 → sig.length = 652 + Spec.LAYERS.getD layer.val 0 * 18 →
-  verify.verify_layer p idx layer m sig ⦃ out =>
-    optBytes out = run (Spec.verifyLayer (bytes p.val) idx.val layer.val (bytes m.val) (bytes sig.val)) ⦄
+abbrev LayerIter := core.iter.adapters.enumerate.Enumerate (core.slice.iter.Iter Usize)
+def layers (i : Usize) : LayerIter := ⟨⟨params.LAYERS.to_slice, i.val⟩, i⟩
+abbrev nextLayer := core.iter.adapters.enumerate.IteratorEnumerate.next
+  (core.iter.traits.iterator.IteratorSliceIter Usize)
+
+def LayerCorrect : Prop := ∀ (p : Hash) (idx layer height stop : Usize) (m : Hash) (sig : Slice U8),
+  layer.val < 3 → height.val ≤ 18 → (nextLayer (layers layer) ⦃ r => r = (some (layer, height), layers stop) ⦄) →
+  652 + height.val * 18 ≤ sig.length →
+  verify.VerifyingKey.root_from_sig_loop.body p idx (layers layer) sig m ⦃ r =>
+    ∃ out, optBytes out = run (Spec.verifyLayer (bytes p.val) idx.val layer.val (bytes m.val)
+      ((bytes sig.val).take (652 + height.val * 18))) ∧
+      match out with
+      | none => r = .done none
+      | some v => ∃ rest : Slice U8, rest.val = sig.val.drop (652 + height.val * 18) ∧
+          r = .cont (layers stop, rest, v) ⦄
 
 @[step] theorem forsLen : params.FORS_LEN ⦃ n => n.val = 3168 ⦄ := by
   unfold params.FORS_LEN params.K params.OPENING_LEN params.A params.N
@@ -49,7 +60,7 @@ theorem root (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
   unfold DigestCorrect at hd
   unfold ForsCorrect at hf
   unfold LayerCorrect at hl
-  unfold verify.VerifyingKey.root_from_sig params.N params.LAYERS
+  unfold verify.VerifyingKey.root_from_sig params.N
   step
   step
   step
@@ -59,16 +70,60 @@ theorem root (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
   step with position as ⟨pos, hp, h0, hpos⟩
   · simp [Spec.LAYERS]
   step with hf as ⟨m, hm⟩
-  step*
+  simp only [core.slice.Slice.iter, core.iter.traits.iterator.Iterator.enumerate.trait_default,
+    core.iter.traits.iterator.Iterator.enumerate.default, lift, bind_ok,
+    verify.VerifyingKey.root_from_sig_loop]
+  unfold loop
+  refine WP.spec_bind (hl vk.p idx 0#usize 5#usize 1#usize m rest1 (by decide) (by decide) ?_ (by scalar_tac)) ?_
+  · simp [nextLayer, layers, params.LAYERS, core.iter.adapters.enumerate.IteratorEnumerate.next,
+      core.slice.iter.IteratorSliceIter.next, bind_ok]
+    step*
+    congr 1
+    scalar_tac
+  rintro r ⟨o,ho,hr⟩
+  rcases o with _ | v
+  rotate_left
+  obtain ⟨s1,h1,rfl⟩ := hr
+  simp only
+  unfold loop
+  refine WP.spec_bind (hl vk.p idx 1#usize 5#usize 2#usize v s1 (by decide) (by decide) ?_ (by scalar_tac)) ?_
+  · simp [nextLayer, layers, params.LAYERS, core.iter.adapters.enumerate.IteratorEnumerate.next,
+      core.slice.iter.IteratorSliceIter.next, bind_ok]
+    step*
+    congr 1
+    scalar_tac
+  rintro r ⟨o1,ho1,hr⟩
+  rcases o1 with _ | w
+  rotate_left
+  obtain ⟨s2,h2,rfl⟩ := hr
+  simp only
+  unfold loop
+  refine WP.spec_bind (hl vk.p idx 2#usize 18#usize 3#usize w s2 (by decide) (by decide) ?_ (by scalar_tac)) ?_
+  · simp [nextLayer, layers, params.LAYERS, core.iter.adapters.enumerate.IteratorEnumerate.next,
+      core.slice.iter.IteratorSliceIter.next, bind_ok]
+    step*
+    congr 1
+    scalar_tac
+  rintro r ⟨o2,ho2,hr⟩
+  rw [List.take_of_length_le (by simp [bytes,h2,h1,fors_post3,r_post3,s_post,i_post])] at ho2
+  rcases o2 with _ | z
+  rotate_left
+  obtain ⟨s3,h3,rfl⟩ := hr
+  simp only
+  unfold loop
+  have hd : nextLayer (layers 3#usize) = ok (none,layers 3#usize) := by
+    simp [nextLayer, layers, params.LAYERS, core.iter.adapters.enumerate.IteratorEnumerate.next,
+      core.slice.iter.IteratorSliceIter.next, bind_ok]
+  simp only [verify.VerifyingKey.root_from_sig_loop.body, nextLayer] at hd ⊢
+  rw [hd]
+  simp only [bind_ok]
+  all_goals try (simp only at hr; subst r)
   all_goals
-    simp_all [Spec.LAYERS, optBytes, bytes]
-  all_goals try scalar_tac
-  all_goals
+    simp_all [optBytes, bytes, WP.spec_ok]
     simp [Spec.verify, encode, bytes, Spec.N, Spec.V, Spec.K, Spec.A, Spec.MSG_LEN,
-      show Spec.SIG = 5646 by decide, ← hidx, ← hpos, ← o_post, accepts]
-  all_goals simp only [← o1_post, run_bind, run_pure]
-  rw [← r_post]
-  cases r <;> simp
+      show Spec.SIG = 5646 by decide, ← hidx, ← hpos, ← ho, accepts]
+  all_goals simp only [← ho1, run_bind, run_pure]
+  all_goals simp [← ho2]
 
 theorem verifyBytes (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
     (key : Buf 36#usize) (msg : Message) (sig : Signature) :

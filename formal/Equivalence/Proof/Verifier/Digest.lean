@@ -12,48 +12,36 @@ open Spec
 
 def fields (xs : Bytes) := (List.range 16).map fun i => field xs (10*i) 10
 
-theorem indices (d : Digest) (init : Indices) :
-    verify.parse_digest_loop d init 0#usize ⦃ a =>
-      a.val.map UScalar.val = fields (bytes d.val) ⦄ := by
-  let rs := fields (bytes d.val)
-  have hr : rs.length = 16 := by simp [rs, fields]
-  unfold verify.parse_digest_loop
-  apply loop.spec_decr_nat (fun (_,i) => 16-i.val)
-    (fun (a,i) => (a.val.take i.val).map UScalar.val = rs.take i.val)
-  · rintro ⟨a,i⟩ h
-    simp only [verify.parse_digest_loop.body, params.A, params.K] at *
-    split
-    · have hi : i.val < rs.length := by scalar_tac
-      step
-      step with bits
-      step*
-      constructor
-      · rw [c1_post, a_post, Array.set_val_eq, store_next _ _ (by scalar_tac), h,
-          ← List.take_append_getElem hi]
-        simp_all [rs, fields]
-      · omega
-    · rw [List.take_of_length_le (show a.val.length ≤ i.val by scalar_tac),
-        List.take_of_length_le (by scalar_tac)] at h
-      exact (WP.spec_ok _).mpr h
-  · simp
-
 def parsed (xs : Bytes) := (field xs 161 23 * 32 + field xs 187 5, fields xs)
 
 theorem parse (d : Digest) :
-    verify.parse_digest d ⦃ i a => (i.val, a.val.map UScalar.val) = parsed (bytes d.val) ∧
+    (do
+      let x ← verify.bits d 161#usize 23#usize
+      let a ← x <<< 5#i32
+      let y ← verify.bits d 187#usize 5#usize
+      let idx ← lift (a ||| y)
+      let is ← core.array.from_fn 16#usize
+        verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize d
+      ok (idx, is)) ⦃ i a => (i.val, a.val.map UScalar.val) = parsed (bytes d.val) ∧
       ∀ s ∈ a.val, s.val < 1024 ⦄ := by
-  unfold verify.parse_digest
-  step with indices as ⟨a, ha⟩
   step with bits as ⟨x,hx⟩
   step
   · cases System.Platform.numBits_eq <;> simp [*]
   step with bits as ⟨y,hy⟩
   step
+  step with arrayFrom UScalar.val (fields (bytes d.val)) as ⟨a,ha⟩
+  · simp [fields]
+  · intro j hj
+    simp [fields] at hj
+    simp only [verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut, params.A]
+    step
+    step with bits
+    simp_all [fields]
   have hb : y.val < 2^5 := by rw [hy]; exact Nat.mod_lt _ (by decide)
   have hx' : x.val < 2^23 := by rw [hx]; exact Nat.mod_lt _ (by decide)
   have hm : x.val <<< 5 < Usize.size := by rw [Nat.shiftLeft_eq]; scalar_tac
   constructor
-  · rw [i3_post, UScalar.val_or, i1_post, Nat.mod_eq_of_lt hm, ← Nat.shiftLeft_add_eq_or_of_lt hb,
+  · rw [idx_post, UScalar.val_or, a_post, Nat.mod_eq_of_lt hm, ← Nat.shiftLeft_add_eq_or_of_lt hb,
       Nat.shiftLeft_eq, hx, hy, ha]
     rfl
   · intro s hs
@@ -104,8 +92,10 @@ theorem digest (hk : KeccakCorrect) : DigestCorrect := by
   unfold KeccakCorrect at hk
   unfold verify.digest
   have hf : bytes params.FRAME.val = Spec.FRAME := by decide +kernel
-  have hp := parse
-  step*
+  iterate 6 step
+  step with hk
+  apply WP.spec_mono (parse d)
+  rintro ⟨idx,is⟩ ⟨he,hbound⟩
   simp_all [Spec.digest, bytes, parsed_eq _ (keccak_len _)]
 
 end Equivalence

@@ -32,12 +32,41 @@ open OracleComp OracleSpec
   step*
   simp_all
 
+theorem arrayFrom {T F α : Type} (f : T → α) (xs : List α) (n : Usize)
+    (inst : core.ops.function.FnMut F Usize T) (g : F) (hlen : xs.length = n.val)
+    (h : ∀ i : Usize, ∀ hi : i.val < xs.length, inst.call_mut g i ⦃ v g' =>
+      f v = xs[i.val] ∧ g' = g ⦄) :
+    core.array.from_fn n inst g ⦃ a => a.val.map f = xs ⦄ := by
+  apply WP.spec_mono (core.array.from_fn.spec n inst g (fun _ g' => g' = g)
+    (fun i v => ∀ hi : i < xs.length, f v = xs[i]) rfl ?_)
+  · intro a ha
+    apply List.ext_getElem
+    · simp [hlen]
+    intro i hi hi'
+    rw [List.getElem_map]
+    exact ha i _ hi'
+  · rintro i g' hi rfl
+    apply WP.spec_mono (h i (by omega))
+    rintro ⟨v,g'⟩ ⟨hv,hg⟩
+    exact ⟨fun _ => hv,hg⟩
+
 @[step] theorem decode (k : Buf 36#usize) :
     verify.VerifyingKey.from_bytes k ⦃ vk =>
       bytes vk.p.val = (bytes k.val).take Spec.N ∧
       bytes vk.root.val = (bytes k.val).drop Spec.N ⦄ := by
   unfold verify.VerifyingKey.from_bytes params.N
-  step*
+  step
+  step
+  step with arrayFrom id p.val
+  · intro i hi
+    simp only [verify.VerifyingKey.from_bytes.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut]
+    step*
+    simp_all
+  step with arrayFrom id root.val
+  · intro i hi
+    simp only [verify.VerifyingKey.from_bytes.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut]
+    step*
+    simp_all
   simp_all [bytes, Spec.N]
 
 private theorem byte_inj (a b : U8) : a.val.toUInt8 = b.val.toUInt8 ↔ a = b := by

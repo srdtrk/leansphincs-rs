@@ -31,22 +31,25 @@ theorem tree (hk : KeccakCorrect) (p : Hash) (layer tree : Usize) (v : Hash)
 
 set_option backward.isDefEq.respectTransparency false in
 theorem layer (hk : KeccakCorrect) (hw : WotsCorrect) : LayerCorrect := by
-  intro p idx l m sig h hl
+  intro p idx l height stop m sig h hh hnext hl
   unfold WotsCorrect at hw
-  unfold verify.verify_layer verify.tree_node
+  unfold verify.VerifyingKey.root_from_sig_loop.body verify.tree_node params.N
+  unfold nextLayer at hnext
+  apply WP.spec_bind hnext
+  rintro _ rfl
   step with position as ⟨pos,hp,hL,hpos⟩
   · simpa [Spec.LAYERS] using h
-  have hs : sig.length = 742 ∨ sig.length = 976 := by
-    rcases show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 by omega with he|he|he <;>
-      simp_all [Spec.LAYERS]
   step*
-  · simp_all [Spec.verifyLayer, ← hpos, Spec.V, Spec.N, bytes, optBytes]
-    rw [← o_post]
+  all_goals try scalar_tac
+  · refine ⟨none, ?_, trivial⟩
+    simp_all [Spec.verifyLayer, ← hpos, Spec.V, Spec.N, bytes, optBytes, List.take_take]
+    rw [← o1_post]
     simp
   · step with tree hk
-    all_goals try omega
-    simp_all [Spec.verifyLayer, ← hpos, Spec.V, Spec.N, bytes, optBytes]
-    rw [← o_post]
-    simp
+    refine ⟨some m1, ?_, next, ?_, rfl⟩
+    · simp_all [Spec.verifyLayer, ← hpos, Spec.V, Spec.N, bytes, optBytes, List.take_take]
+      rw [← o1_post]
+      simp [List.drop_take]
+    · simp_all
 
 end Equivalence

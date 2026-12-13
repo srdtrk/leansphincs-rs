@@ -1,3 +1,4 @@
+import Equivalence.Proof.Keccak.Chi
 import Equivalence.Proof.Keccak.Theta
 
 open Aeneas Aeneas.Std Result
@@ -46,39 +47,41 @@ theorem wpick (s : Lanes) (i : Usize) (hi : i.val < 25) :
 
 theorem wxor (x y : U64) : word (x ^^^ y) = word x ^^^ word y := rfl
 
+abbrev rcIter (i : Nat) : core.slice.iter.Iter U64 := ⟨RC.to_slice, i⟩
+
 /-- Remaining obligations after the linear stage of a round. -/
-def Rest (s : Lanes) (r : Usize) (hr : r.val < 24)
-    (p : ControlFlow (Lanes × Usize) Lanes → Prop) : Prop :=
-    ∀ (a : Lanes) (rc : U64), rc = (RC.val[r.val]'(by simpa)) →
+def Rest (s : Lanes) (i : Nat) (hi : i < 24)
+    (p : ControlFlow (core.slice.iter.Iter U64 × Lanes) Lanes → Prop) : Prop :=
+    ∀ (a : Lanes) (rc : U64), rc = (RC.val[i]'(by simpa)) →
       state a = linear (state s) →
       (do
-        let t ← keccak_f_loop0_loop0 a 0#usize
-        let r1 ← r + 1#usize
-        ok (ControlFlow.cont (t.set 0#usize (pick t 0#usize ^^^ rc), r1))) ⦃ x => p x ⦄
+        let t ← keccak_f_loop0_loop0 ⟨rowOffsets,0⟩ a
+        ok (ControlFlow.cont (rcIter (i+1), t.set 0#usize (pick t 0#usize ^^^ rc)))) ⦃ x => p x ⦄
 
-theorem linear_step (s : Lanes) (r : Usize) (hr : r.val < 24)
-    (p : ControlFlow (Lanes × Usize) Lanes → Prop)
-    (finish : Rest s r hr p) :
-    keccak_f_loop0.body s r ⦃ x => p x ⦄ := by
+theorem linear_step (s : Lanes) (i : Nat) (hi : i < 24)
+    (p : ControlFlow (core.slice.iter.Iter U64 × Lanes) Lanes → Prop)
+    (finish : Rest s i hi p) :
+    keccak_f_loop0.body (rcIter i) s ⦃ x => p x ⦄ := by
   unfold keccak_f_loop0.body
-  step
-  split
-  · step
-    -- Normalize straight-line array accesses before reducing the monadic binds.
-    simp (config := {maxSteps := 500000}) (disch := decide +kernel) only [idx,update,lift]
-    simp (config := {maxSteps := 500000}) only [↓ bind_ok]
-    unfold Rest at finish
-    refine finish _ rc rc_post ?_
-    simp (config := {maxSteps := 1000000}) (disch := decide +kernel) only [↓ pick_same,↓ pick_ne]
-    apply linear_ext
-    intro i hi
-    have hp : keccakPi i < 25 := by unfold keccakPi; omega
-    simp (config := {maxSteps := 1000000, contextual := false}) only [lane_set _ _ _ _ hp]
-    -- Select the last write to each destination before expanding the word operations.
-    interval_cases i <;>
-      simp (config := {maxSteps := 500000}) (disch := decide +kernel) only [↓ ite_eq_left,↓ ite_eq_right] <;>
-      simp (disch := decide +kernel) [wxor,wrot,wpick,theta,col,keccakRho,UInt64.xor_assoc]
-    rfl
-  · scalar_tac
+  have h : (rcIter i).i < (rcIter i).slice.len := by simpa [rcIter, Slice.length] using hi
+  simp only [core.slice.iter.IteratorSliceIter.next, dite_eq_left h, bind_ok,
+    SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter]
+  -- Normalize straight-line array accesses before reducing the monadic binds.
+  simp (config := {maxSteps := 500000}) (disch := decide +kernel) only [idx,update,lift]
+  simp (config := {maxSteps := 500000}) only [↓ bind_ok]
+  unfold Rest at finish
+  have he := Slice.getElem_Nat_eq RC.to_slice i (by simpa using hi)
+  simp only [Array.val_to_slice] at he
+  refine finish _ _ he ?_
+  simp (config := {maxSteps := 1000000}) (disch := decide +kernel) only [↓ pick_same,↓ pick_ne]
+  apply linear_ext
+  intro i hi
+  have hp : keccakPi i < 25 := by unfold keccakPi; omega
+  simp (config := {maxSteps := 1000000, contextual := false}) only [lane_set _ _ _ _ hp]
+  -- Select the last write to each destination before expanding the word operations.
+  interval_cases i <;>
+    simp (config := {maxSteps := 500000}) (disch := decide +kernel) only [↓ ite_eq_left,↓ ite_eq_right] <;>
+    simp (disch := decide +kernel) [wxor,wrot,wpick,theta,col,keccakRho,UInt64.xor_assoc]
+  rfl
 
 end Equivalence

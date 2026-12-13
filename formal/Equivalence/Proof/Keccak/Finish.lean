@@ -9,46 +9,48 @@ set_option maxHeartbeats 3000000
 open leanSphincs.Model leanSphincs.Keccak leansphincs.keccak
 
 
-theorem clearEnd (b : Block) (n : Usize) (hn : n.val < 136) :
-    Sponge.finish_loop b n ⦃ a => bytes a.val =
-      bytes (b.val.take n.val) ++ List.replicate (136-n.val) 0 ⦄ := by
-  unfold Sponge.finish_loop
-  apply loop.spec_decr_nat (fun (_,j) => 136 - j.val)
-    (fun (a,j) => n.val ≤ j.val ∧ j.val ≤ 136 ∧
-      a.val.take j.val = b.val.take n.val ++ List.replicate (j.val-n.val) 0#u8)
-  · rintro ⟨a,j⟩ h
-    simp only [Sponge.finish_loop.body, RATE] at *
-    obtain ⟨hl,hu,he⟩ := h
+theorem pad (b : Block) (n : Usize) (xs : Spec.Bytes) (hn : n.val < 136)
+    (hl : xs.length = n.val) (hb : bytes b.val = xs ++ List.replicate (136-n.val) 0)
+    (a1 : Block) (ha : a1 = b.set n 1#u8)
+    (i : Usize) (hi : i.val = 136 - 1) (v : U8) (hv : v = a1.val[i.val]'(by simp [hi]))
+    (x : U8) (hx : x.val = (v ^^^ 128#u8).val) :
+    bytes (a1.set i x).val = padBlock padFirst xs := by
+  have hfirst : bytes a1.val =
+      ((xs ++ List.replicate (136-n.val) 0).modify n.val (· ^^^ padFirst)) := by
+    have hz : (xs ++ List.replicate (136-n.val) 0)[n.val]? = some 0 := by
+      rw [List.getElem?_append_right hl.le,hl,Nat.sub_self, List.getElem?_replicate]
+      simp [hn]
+    rw [ha, Array.set_val_eq, bytes,List.map_set, ← bytes,hb,List.modify_eq_set,hz]
+    rfl
+  rw [padBlock,rate,hl,← hfirst, Array.set_val_eq, bytes,List.map_set,
+    ← bytes, List.modify_eq_set, ← hi, List.getElem?_eq_getElem (by simp [bytes,hi])]
+  congr 2
+  simp [bytes, hx, hv]
+  rfl
+
+theorem squeezeOnce (hp : PermutationCorrect) (hq : SqueezeCorrect) (s : Lanes)
+    (out : Slice U8) (h : out.length ≤ 32) :
+    sponge_loop1 (fun x => x) out s ⦃ r back =>
+      bytes (back r).val = (output (keccakF1600 (state s))).take out.length ∧
+      (back r).length = out.length ⦄ := by
+  unfold PermutationCorrect at hp
+  unfold SqueezeCorrect at hq
+  unfold sponge_loop1 loop
+  simp only [sponge_loop1.body, RATE]
+  step
+  split
+  · step*
+    simp_all [bytes,Slice.length]
+  · step*
+    obtain ⟨⟨u,v⟩,back⟩ := x
+    simp only at *
+    step*
+    unfold loop
+    step
     split
     · step*
-      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
-      rw [j1_post,a1_post,Array.set_val_eq, ← List.take_append_getElem (by simp; scalar_tac),
-        List.getElem_set_self, List.take_set_of_le (by omega), he,
-        show j.val + 1 - n.val = j.val - n.val + 1 by omega, List.replicate_succ',List.append_assoc]
-    · step*
-      have hj : j.val = 136 := by scalar_tac
-      rw [hj,List.take_of_length_le (by simp)] at he
-      simp [he,bytes]
-  · simp [hn.le]
-
-theorem finish (hx : XorCorrect) (s : Sponge) (hs : s.at.val < 136) :
-    s.finish 1#u8 ⦃ t => state t.state = mix (state s.state) (padBlock padFirst (pending s)) ⦄ := by
-  unfold XorCorrect at hx
-  unfold Sponge.finish RATE
-  step with clearEnd
-  step*
-  have hl : (pending s).length = s.at.val := by simp [pending,bytes,Nat.min_eq_left hs.le]
-  have hfirst : bytes a1.val =
-      ((pending s ++ List.replicate (136-s.at.val) 0).modify s.at.val (· ^^^ padFirst)) := by
-    have hz : (pending s ++ List.replicate (136-s.at.val) 0)[s.at.val]? = some 0 := by
-      rw [List.getElem?_append_right hl.le,hl,Nat.sub_self, List.getElem?_replicate]
-      simp [hs]
-    rw [a1_post, Array.set_val_eq, bytes,List.map_set, ← bytes,a_post,List.modify_eq_set,hz]
-    rfl
-  rw [a3_post,padBlock,rate,hl,← hfirst,a2_post, Array.set_val_eq, bytes,List.map_set,
-    ← bytes, List.modify_eq_set, ← i_post, List.getElem?_eq_getElem (by simp [bytes,i_post])]
-  congr 2
-  simp [bytes, i2_post, i1_post]
-  rfl
+      have hle : out.val.length ≤ 136 := by scalar_tac
+      simp_all [bytes,Slice.length]
+    · scalar_tac
 
 end Equivalence

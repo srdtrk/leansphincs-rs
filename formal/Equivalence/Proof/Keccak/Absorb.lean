@@ -18,16 +18,17 @@ theorem write (b : Block) (n : Nat) (v : Slice U8) (h : n + v.length ≤ 136) :
   rw [List.setSlice!, he, List.take_length]
   exact hn ▸ List.take_left (l₁ := b.val.take n ++ v.val) (l₂ := b.val.drop (n+v.length))
 
-theorem absorb (hx : XorCorrect) (hp : PermutationCorrect) (s : Sponge) (part : Slice U8)
-    (hs : s.at.val < 136) : s.absorb part ⦃ t =>
-      t.at.val < 136 ∧ ∀ ys, process t ys = process s (bytes part.val ++ ys) ⦄ := by
+theorem absorb (hx : XorCorrect) (hp : PermutationCorrect) (s : Lanes) (b : Block) (n : Usize)
+    (part : Slice U8) (hs : n.val < 136) :
+    sponge_loop0_loop0 s b n part ⦃ t c j =>
+      j.val < 136 ∧ ∀ ys, process t c j ys = process s b n (bytes part.val ++ ys) ⦄ := by
   unfold XorCorrect at hx
   unfold PermutationCorrect at hp
-  unfold Sponge.absorb Sponge.absorb_loop
-  apply loop.spec_decr_nat (fun (_,p) => p.length)
-    (fun (t,p) => t.at.val < 136 ∧ ∀ ys, process t (bytes p.val ++ ys) = process s (bytes part.val ++ ys))
-  · rintro ⟨t,p⟩ h
-    simp only [Sponge.absorb_loop.body, keccak.RATE] at *
+  unfold sponge_loop0_loop0
+  apply loop.spec_decr_nat (fun (_,_,_,p) => p.length)
+    (fun (t,c,j,p) => j.val < 136 ∧ ∀ ys, process t c j (bytes p.val ++ ys) = process s b n (bytes part.val ++ ys))
+  · rintro ⟨t,c,j,p⟩ h
+    simp only [sponge_loop0_loop0.body, keccak.RATE] at *
     obtain ⟨ht,he⟩ := h
     step
     split
@@ -35,10 +36,10 @@ theorem absorb (hx : XorCorrect) (hp : PermutationCorrect) (s : Sponge) (part : 
     · step*
       all_goals try scalar_tac
       all_goals
-        have hle : t.at.val + now.length ≤ 136 := by scalar_tac
+        have hle : j.val + now.length ≤ 136 := by scalar_tac
         have hd : later.length < p.length := by scalar_tac
-        have hw : bytes ((index_mut_back s1).val.take i6.val) = pending t ++ bytes now.val := by
-          rw [s1_post, s_post2, i6_post, Slice.len_val, write _ _ _ hle]
+        have hw : bytes ((index_mut_back s1).val.take at1.val) = pending c j ++ bytes now.val := by
+          rw [s1_post, s_post2, at1_post, Slice.len_val, write _ _ _ hle]
           simp [pending, bytes]
         have hsplit : bytes p.val = bytes now.val ++ bytes later.val := by
           simp [now_post2, now_post3, bytes]
@@ -46,11 +47,11 @@ theorem absorb (hx : XorCorrect) (hp : PermutationCorrect) (s : Sponge) (part : 
         intro ys
         rw [← he, hsplit]
         unfold process
-      · have hi : i6.val = 136 := by scalar_tac
+      · have hi : at1.val = 136 := by scalar_tac
         rw [hi, List.take_of_length_le (by simp)] at hw
-        have hlen : (pending t ++ bytes now.val).length = 136 := by rw [← hw]; simp [bytes]
-        simp only [a2_post,a1_post,hw,List.append_assoc]
-        rw [← List.append_assoc (pending t), full _ _ hlen]
+        have hlen : (pending c j ++ bytes now.val).length = 136 := by rw [← hw]; simp [bytes]
+        simp only [state2_post,state1_post,hw,List.append_assoc]
+        rw [← List.append_assoc (pending c j), full _ _ hlen]
         simp [pending,bytes]
       · simp [pending] at hw ⊢
         rw [hw]
