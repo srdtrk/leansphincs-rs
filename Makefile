@@ -1,4 +1,4 @@
-.PHONY: build lint fuzz proof
+.PHONY: build lint fuzz proof proof-update
 
 SPEC_REPO ?= https://github.com/ethereum/lean-sphincs.git
 SPEC_BRANCH ?= main
@@ -30,6 +30,12 @@ lint:
 proof:
 	./formal/extract.sh --check
 	cd formal && lake build
+	$(PYTHON) formal/scripts/built.py
+
+proof-update:
+	./formal/extract.sh
+	cd formal && lake build
+	$(PYTHON) formal/scripts/built.py --write
 
 fuzz:
 	@if [ "$(SPEC_DIR)" = "$(DEFAULT_SPEC_DIR)" ]; then \

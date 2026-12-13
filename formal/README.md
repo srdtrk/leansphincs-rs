@@ -55,6 +55,19 @@ The theorem applies to the extracted verifier with default features disabled. It
 cover signing, key generation, other feature configurations, compiled machine code, timing,
 or side channels. Functional equivalence alone does not transfer the upstream security theorem.
 
+## Build record
+
+[`BUILT`](BUILT) records the Lean toolchain, the leanSPHINCS and Aeneas commits
+from [Lake's manifest](lake-manifest.json) and the Charon commit pinned by Aeneas.
+Its SHA-256 digest covers the paths and contents of the library, generated model,
+checks, extraction script, Lean toolchain file, Lake configuration and manifest.
+It excludes downloaded packages, build artifacts and scratch files at the package root.
+
+[`scripts/built.py`](scripts/built.py) derives the record from those inputs. Keep the
+dependency pins in Lake and the extractor. To update them, change the pins, refresh
+the Lake manifest with `lake update` in `formal/`, then follow the update steps below.
+The record detects stale inputs. CI still regenerates the Rust model and runs Lean.
+
 ## Continuous integration
 
 The [CI workflow](../.github/workflows/ci.yml) runs two checks on every push and pull request.
@@ -62,7 +75,8 @@ The [CI workflow](../.github/workflows/ci.yml) runs two checks on every push and
 1. **Aeneas verifier model** regenerates the verifier from Rust and compares it byte for
    byte with `formal/Generated.lean`. A mismatch fails the job and prints the diff.
 2. **Lean verifier equivalence** runs after the model matches. It rebuilds the model
-   and proofs, including both checks. Only Lake dependencies are cached, keyed by
+   and proofs, runs both checks and compares `BUILT` with the current inputs.
+   Only Lake dependencies are cached, keyed by
    the Lean toolchain, package configuration and manifest.
 
 Updating the generated file can fix a stale model. A change in verifier behavior
@@ -71,11 +85,11 @@ model unchanged.
 
 ## Reproduce
 
-With Git and Elan installed, check the committed translation from the repository root.
+With Git, Elan and Python 3 installed, check the committed translation from the repository root.
 The first build fetches dependencies. Getting the Mathlib cache saves substantial build time.
 
 ```sh
-(cd formal && lake exe cache get && lake build)
+(cd formal && lake exe cache get && lake build && python3 scripts/built.py)
 ```
 
 To also check that the translation matches the Rust source, unpack the
@@ -88,8 +102,14 @@ Rust nightly on first use. From the repository root run
 make proof
 ```
 
-After changing Rust, run `./formal/extract.sh`, review the diff in `formal/Generated.lean`, update
-the proofs as needed and rerun `make proof`. Source line numbers are part of the generated file.
+## Updating the model or proofs
+
+From the repository root, run `make proof-update` to regenerate `Generated.lean` and
+build the proofs. The target refreshes `BUILT` only after Lean succeeds. If the build
+fails, fix the proofs and rerun the target. Review both generated files and run
+`make proof` before committing.
+
+Source line numbers are part of the generated file.
 The extraction starts at the verifier module and omits the unrelated derived Rust
 `Hash` trait implementation for `VerifyingKey`. The verifier uses explicit loops, slice
 copies and option matching to keep iterator adapters and the `Try` trait out of the
