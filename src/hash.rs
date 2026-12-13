@@ -35,7 +35,7 @@ pub fn adrs(layer: usize, tree: usize, typ: u8, keypair: usize, word2: usize, wo
 }
 
 pub fn th(p: &Hash, adrs: &Adrs, x: &[u8]) -> Hash {
-    keccak256(p, adrs, x, &[], &[])
+    keccak256(&[p, adrs, x])
 }
 
 #[cfg(feature = "signing")]

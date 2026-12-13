@@ -36,7 +36,9 @@ Verification uses only forward permutation queries.
 | [FORS](Equivalence/Proof/Verifier/Fors.lean), [WOTS+C](Equivalence/Proof/Verifier/Wots.lean) and [layer](Equivalence/Proof/Verifier/Layer.lean) | Tree openings, hash chains, address construction and Merkle authentication paths. |
 | [Sponge](Equivalence/Proof/Keccak/Sponge.lean) and [permutation](Equivalence/Proof/Keccak/Permutation.lean) | Absorption across slices, padding, little-endian lanes, all 24 Keccak-f rounds and digest truncation. |
 
-`Equivalence.keccak256` discharges the hash premise used in intermediate lemmas.
+`Equivalence.keccak256` covers any number of input slices, including zero. For
+`L ≤ 32`, the result is the first `L` bytes of the upstream Keccak-256 digest of
+their concatenation. This discharges the hash premise in the intermediate lemmas.
 The final verifier theorem has no hash or permutation hypotheses.
 
 ## Build checks

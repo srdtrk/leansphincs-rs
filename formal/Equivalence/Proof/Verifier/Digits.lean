@@ -61,7 +61,6 @@ theorem digits (hk : KeccakCorrect) : DigitsCorrect := by
   step
   step
   step with hk as ⟨h, hh⟩
-  have hem : (Aeneas.Std.Array.empty U8).val = [] := rfl
   simp_all [hash.ENCODING, bytes]
   step with digitsLoop h _ (keccak_len _) hh
   split <;> simp_all [Spec.digits, Spec.ENCODING, Spec.T, Spec.V, nibbles]

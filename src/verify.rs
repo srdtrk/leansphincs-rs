@@ -36,7 +36,7 @@ pub fn digits_from_hash(h: &Hash) -> Option<[usize; V]> {
 }
 
 fn digits(at: Position, m: &Hash, counter: &[u8]) -> Option<[usize; V]> {
-    let h: Hash = keccak256(at.p, &at.adrs(ENCODING, 0, 0), m, counter, &[]);
+    let h: Hash = keccak256(&[at.p, &at.adrs(ENCODING, 0, 0), m, counter]);
     digits_from_hash(&h)
 }
 
@@ -108,7 +108,7 @@ fn bits(d: &[u8; 24], from: usize, count: usize) -> usize {
 
 // FIPS 205 byte-aligned layout: bytes 0..20 FORS indices, 20..23 low 23 bits (tree), 23 low 5 bits (leaf).
 pub fn digest(r: &Hash, p: &Hash, root: &Hash, m: &[u8; MESSAGE_LEN]) -> (usize, [usize; K]) {
-    parse_digest(&keccak256(r, p, root, FRAME, m))
+    parse_digest(&keccak256(&[r, p, root, FRAME, m]))
 }
 
 fn parse_digest(d: &[u8; 24]) -> (usize, [usize; K]) {

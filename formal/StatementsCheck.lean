@@ -24,8 +24,8 @@ example (key msg : Aeneas.Std.Array U8 36#usize) (sig : Aeneas.Std.Array U8 5646
           then .Ok () else .Err .InvalidSignature ⦄ :=
   Equivalence.verifier key msg sig
 
-example (n : Usize) (a b c d e : Slice U8) (hn : n.val ≤ 32) :
-    keccak.keccak256 n a b c d e ⦃ h =>
+example (n : Usize) (parts : Slice (Slice U8)) (hn : n.val ≤ 32) :
+    keccak.keccak256 n parts ⦃ h =>
       bytes h.val = (run (Spec.keccak256
-        (bytes a.val ++ bytes b.val ++ bytes c.val ++ bytes d.val ++ bytes e.val))).take n.val ⦄ :=
-  Equivalence.keccak256 n a b c d e hn
+        (parts.val.flatMap fun p => bytes p.val))).take n.val ⦄ :=
+  Equivalence.keccak256 n parts hn

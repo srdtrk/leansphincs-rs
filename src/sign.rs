@@ -278,7 +278,7 @@ impl SigningKey {
         let (p, root) = (&self.public.p, &self.public.root);
         let mut sig = [0; SIGNATURE_LEN];
 
-        let mut r: Hash = keccak256(&self.prf, p, FRAME, message, &[]);
+        let mut r: Hash = keccak256(&[&self.prf, p, FRAME, message]);
         let (index, indices) = (0..ATTEMPTS).find_map(|_| {
             let (index, indices) = digest(&r, p, root, message);
             let kept = position(p, index, 2).leaf < (1 << self.profile.kept_height());

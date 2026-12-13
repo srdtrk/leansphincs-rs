@@ -27,9 +27,9 @@ abbrev Signature := Buf 5646#usize
 def outcome (valid : Bool) : core.result.Result Unit leansphincs.Error :=
   if valid then .Ok () else .Err .InvalidSignature
 
-def KeccakCorrect : Prop := ∀ (n : Usize) (a b c d e : Slice U8), n.val ≤ 32 →
-  keccak.keccak256 n a b c d e ⦃ h =>
+def KeccakCorrect : Prop := ∀ (n : Usize) (parts : Slice (Slice U8)), n.val ≤ 32 →
+  keccak.keccak256 n parts ⦃ h =>
     bytes h.val = (run (Spec.keccak256
-      (bytes a.val ++ bytes b.val ++ bytes c.val ++ bytes d.val ++ bytes e.val))).take n.val ⦄
+      (parts.val.flatMap fun p => bytes p.val))).take n.val ⦄
 
 end Equivalence

@@ -20,6 +20,22 @@ set_option maxRecDepth 2048
 
 namespace leansphincs
 
+/-- Trait implementation: [core::clone::impls::{impl core::clone::Clone for &'_0 T}]
+    Source: '/rustc/library/core/src/clone.rs', lines 780:4-780:44
+    Name pattern: [core::clone::Clone<&'0 @T>] -/
+@[reducible, rust_trait_impl "core::clone::Clone<&'0 @T>"]
+def Shared0T.Insts.CoreCloneClone (T : Type _) : core.clone.Clone T := {
+  clone := core.clone.impls.CloneShared.clone
+}
+
+/-- Trait implementation: [core::marker::{impl core::marker::Copy for &'_0 T}]
+    Source: '/rustc/library/core/src/marker.rs', lines 489:0-489:33
+    Name pattern: [core::marker::Copy<&'0 @T>] -/
+@[reducible, rust_trait_impl "core::marker::Copy<&'0 @T>"]
+def Shared0T.Insts.CoreMarkerCopy (T : Type _) : core.marker.Copy T := {
+  cloneInst := Shared0T.Insts.CoreCloneClone T
+}
+
 /-- [leansphincs::hash::CHAIN]
     Source: 'src/hash.rs', lines 7:0-7:24
     Visibility: public -/
@@ -167,7 +183,7 @@ def keccak.xor_block
   keccak.xor_block_loop state block 0#usize
 
 /-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]: loop body 0:
-    Source: 'src/keccak.rs', lines 164:8-167:9 -/
+    Source: 'src/keccak.rs', lines 171:8-174:9 -/
 @[rust_loop_body]
 def keccak.Sponge.finish_loop.body
   (a : Array Std.U8 136#usize) (j : Std.Usize) :
@@ -182,7 +198,7 @@ def keccak.Sponge.finish_loop.body
   else ok (done a)
 
 /-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]: loop 0:
-    Source: 'src/keccak.rs', lines 164:8-167:9 -/
+    Source: 'src/keccak.rs', lines 171:8-174:9 -/
 @[rust_loop]
 def keccak.Sponge.finish_loop
   (a : Array Std.U8 136#usize) (j : Std.Usize) :
@@ -193,7 +209,7 @@ def keccak.Sponge.finish_loop
     (a, j)
 
 /-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::finish]:
-    Source: 'src/keccak.rs', lines 162:4-171:5 -/
+    Source: 'src/keccak.rs', lines 169:4-178:5 -/
 def keccak.Sponge.finish
   (self : keccak.Sponge) (suffix : Std.U8) : Result keccak.Sponge := do
   let a ← keccak.Sponge.finish_loop self.block self.at
@@ -584,7 +600,7 @@ def keccak.keccak_f
   keccak.keccak_f_loop0 state 0#usize
 
 /-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::digest]:
-    Source: 'src/keccak.rs', lines 173:4-180:5 -/
+    Source: 'src/keccak.rs', lines 180:4-187:5 -/
 def keccak.Sponge.digest
   (L : Std.Usize) (self : keccak.Sponge) :
   Result ((Array Std.U8 L) × keccak.Sponge)
@@ -648,6 +664,49 @@ def keccak.Sponge.absorb
   (self : keccak.Sponge) (part : Slice Std.U8) : Result keccak.Sponge := do
   keccak.Sponge.absorb_loop self part
 
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb_parts]: loop body 0:
+    Source: 'src/keccak.rs', lines 164:8-166:9 -/
+@[rust_loop_body]
+def keccak.Sponge.absorb_parts_loop.body
+  {T1 : Type _} (coreconvertIntoT1SharedSliceU8Inst : core.convert.Into T1
+  (Slice Std.U8)) (iter : core.slice.iter.Iter T1) (self : keccak.Sponge) :
+  Result (ControlFlow ((core.slice.iter.Iter T1) × keccak.Sponge)
+    keccak.Sponge)
+  := do
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
+  match o with
+  | none => ok (done self)
+  | some part =>
+    let s ← coreconvertIntoT1SharedSliceU8Inst.into part
+    let self1 ← keccak.Sponge.absorb self s
+    ok (cont (iter1, self1))
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb_parts]: loop 0:
+    Source: 'src/keccak.rs', lines 164:8-166:9 -/
+@[rust_loop]
+def keccak.Sponge.absorb_parts_loop
+  {T1 : Type _} (coreconvertIntoT1SharedSliceU8Inst : core.convert.Into T1
+  (Slice Std.U8)) (iter : core.slice.iter.Iter T1) (self : keccak.Sponge) :
+  Result keccak.Sponge
+  := do
+  loop
+    (fun (iter1, self1) => keccak.Sponge.absorb_parts_loop.body
+      coreconvertIntoT1SharedSliceU8Inst iter1 self1)
+    (iter, self)
+
+/-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::absorb_parts]:
+    Source: 'src/keccak.rs', lines 163:4-167:5 -/
+def keccak.Sponge.absorb_parts
+  {T1 : Type _} (coremarkerCopyInst : core.marker.Copy T1)
+  (coreconvertIntoT1SharedASliceU8Inst : core.convert.Into T1 (Slice Std.U8))
+  (self : keccak.Sponge) (parts : Slice T1) :
+  Result keccak.Sponge
+  := do
+  let iter ←
+    SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter
+      parts
+  keccak.Sponge.absorb_parts_loop coreconvertIntoT1SharedASliceU8Inst iter self
+
 /-- [leansphincs::keccak::{leansphincs::keccak::Sponge}::new]:
     Source: 'src/keccak.rs', lines 139:4-145:5 -/
 def keccak.Sponge.new : Result keccak.Sponge := do
@@ -656,20 +715,18 @@ def keccak.Sponge.new : Result keccak.Sponge := do
   ok { state := a, block := a1, «at» := 0#usize }
 
 /-- [leansphincs::keccak::keccak256]:
-    Source: 'src/keccak.rs', lines 194:0-202:1
+    Source: 'src/keccak.rs', lines 200:0-204:1
     Visibility: public -/
 def keccak.keccak256
-  (L : Std.Usize) (first : Slice Std.U8) (second : Slice Std.U8)
-  (third : Slice Std.U8) (fourth : Slice Std.U8) (fifth : Slice Std.U8) :
+  (L : Std.Usize) (parts : Slice (Slice Std.U8)) :
   Result (Array Std.U8 L)
   := do
   let sponge ← keccak.Sponge.new
-  let sponge1 ← keccak.Sponge.absorb sponge first
-  let sponge2 ← keccak.Sponge.absorb sponge1 second
-  let sponge3 ← keccak.Sponge.absorb sponge2 third
-  let sponge4 ← keccak.Sponge.absorb sponge3 fourth
-  let sponge5 ← keccak.Sponge.absorb sponge4 fifth
-  let (a, _) ← keccak.Sponge.digest L sponge5
+  let sponge1 ←
+    keccak.Sponge.absorb_parts (Shared0T.Insts.CoreMarkerCopy (Slice Std.U8))
+      (core.convert.IntoFrom (core.convert.FromSame (Slice Std.U8))) sponge
+      parts
+  let (a, _) ← keccak.Sponge.digest L sponge1
   ok a
 
 /-- [leansphincs::hash::th]:
@@ -682,9 +739,8 @@ def hash.th
   := do
   let s ← lift (Array.to_slice p)
   let s1 ← lift (Array.to_slice adrs)
-  let s2 ← lift (Array.to_slice (Std.Array.empty Std.U8))
-  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
-  keccak.keccak256 18#usize s s1 x s2 s3
+  let s2 ← lift (Array.to_slice (Array.make 3#usize [ s, s1, x ]))
+  keccak.keccak256 18#usize s2
 
 /-- [leansphincs::hash::Position]
     Source: 'src/hash.rs', lines 48:0-53:1
@@ -947,8 +1003,8 @@ def verify.digits
   let a ← hash.Position.adrs «at» hash.ENCODING 0#usize 0#usize
   let s1 ← lift (Array.to_slice a)
   let s2 ← lift (Array.to_slice m)
-  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
-  let h ← keccak.keccak256 18#usize s s1 s2 counter s3
+  let s3 ← lift (Array.to_slice (Array.make 4#usize [ s, s1, s2, counter ]))
+  let h ← keccak.keccak256 18#usize s3
   verify.digits_from_hash h
 
 /-- [leansphincs::verify::wots_pk_from_sig]: loop body 0:
@@ -1464,7 +1520,8 @@ def verify.digest
   let s2 ← lift (Array.to_slice root)
   let s3 ← lift (Array.to_slice params.FRAME)
   let s4 ← lift (Array.to_slice m)
-  let a ← keccak.keccak256 24#usize s s1 s2 s3 s4
+  let s5 ← lift (Array.to_slice (Array.make 5#usize [ s, s1, s2, s3, s4 ]))
+  let a ← keccak.keccak256 24#usize s5
   verify.parse_digest a
 
 /-- [leansphincs::verify::position::OFFSETS]

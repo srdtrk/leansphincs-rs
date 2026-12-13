@@ -159,6 +159,13 @@ impl Sponge {
         }
     }
 
+    // Keep the loop generic so Aeneas need not track nested borrows across iterations.
+    fn absorb_parts<'a>(&mut self, parts: &[impl Copy + Into<&'a [u8]>]) {
+        for &part in parts {
+            self.absorb(part.into());
+        }
+    }
+
     fn finish(&mut self, suffix: u8) {
         let mut j = self.at;
         while j < RATE {
@@ -189,15 +196,10 @@ impl Drop for Sponge {
     }
 }
 
-// Explicit absorbs avoid nested slice borrows in the extracted verifier.
 #[inline]
-pub fn keccak256<const L: usize>(first: &[u8], second: &[u8], third: &[u8], fourth: &[u8], fifth: &[u8]) -> [u8; L] {
+pub fn keccak256<const L: usize>(parts: &[&[u8]]) -> [u8; L] {
     let mut sponge = Sponge::new();
-    sponge.absorb(first);
-    sponge.absorb(second);
-    sponge.absorb(third);
-    sponge.absorb(fourth);
-    sponge.absorb(fifth);
+    sponge.absorb_parts(parts);
     sponge.digest()
 }
 
@@ -207,9 +209,7 @@ pub fn keccak256<const L: usize>(first: &[u8], second: &[u8], third: &[u8], four
 )]
 pub fn shake256(parts: &[&[u8]], out: &mut [u8]) {
     let mut sponge = Sponge::new();
-    for part in parts {
-        sponge.absorb(part);
-    }
+    sponge.absorb_parts(parts);
     sponge.finish(0x1f);
     for out_block in out.chunks_mut(RATE) {
         keccak_f(&mut sponge.state);
@@ -391,12 +391,7 @@ mod tests {
             ),
         ];
         for (message, answer) in answers {
-            assert_eq!(
-                keccak256::<32>(message, &[], &[], &[], &[]),
-                hex(answer),
-                "{} bytes",
-                message.len()
-            );
+            assert_eq!(keccak256::<32>(&[message]), hex(answer), "{} bytes", message.len());
         }
     }
 
@@ -422,19 +417,25 @@ mod tests {
 
     #[test]
     fn parts_are_concatenated() {
+        assert_eq!(keccak256::<32>(&[]), keccak256::<32>(&[b""]));
+        assert_eq!(
+            keccak256::<32>(&[b"a", b"b", b"", b"c", b"d", b"ef"]),
+            keccak256::<32>(&[b"abcdef"])
+        );
+
         let message = ramp::<300>();
-        let whole: [u8; 32] = keccak256(&message, &[], &[], &[], &[]);
+        let whole: [u8; 32] = keccak256(&[&message]);
         for cuts in [[0, 0, 300], [1, 136, 137], [135, 136, 272], [100, 100, 299]] {
             let [a, b, c] = cuts;
-            let parts = keccak256(&message[..a], &message[a..b], &message[b..c], &message[c..], &[]);
-            assert_eq!(parts, whole, "{cuts:?}");
+            let parts = [&message[..a], &message[a..b], &message[b..c], &message[c..]];
+            assert_eq!(keccak256(&parts), whole, "{cuts:?}");
         }
     }
 
     #[test]
     fn a_prefix_of_the_output_is_the_output_of_a_shorter_read() {
-        let whole: [u8; 32] = keccak256(b"abc", &[], &[], &[], &[]);
-        assert_eq!(keccak256::<18>(b"abc", &[], &[], &[], &[]), whole[..18]);
+        let whole: [u8; 32] = keccak256(&[b"abc"]);
+        assert_eq!(keccak256::<18>(&[b"abc"]), whole[..18]);
     }
 
     #[cfg(feature = "signing")]
@@ -453,7 +454,7 @@ mod tests {
             });
             let batched: [[u8; 18]; W] = keccak256_batch3(&a, &b, &c);
             for k in 0..W {
-                assert_eq!(batched[k], keccak256::<18>(&a, &b[k], &c[k], &[], &[]), "W={W}, k={k}");
+                assert_eq!(batched[k], keccak256::<18>(&[&a, &b[k], &c[k]]), "W={W}, k={k}");
             }
         }
         check::<2, 18, 22, 18>();

@@ -13,7 +13,6 @@ theorem th_spec (hk : KeccakCorrect) (p : Hash) (addr : Buf 22#usize) (x : Slice
   unfold KeccakCorrect at hk
   unfold th
   step*
-  have hem : (Aeneas.Std.Array.empty U8).val = [] := rfl
   simp_all [Spec.th, Spec.N, bytes]
 
 theorem posTh (hk : KeccakCorrect) (pos : Position) (typ : U8) (j k : Usize) (x : Slice U8) :
