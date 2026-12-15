@@ -41,7 +41,7 @@ fuzz:
 	cargo build --manifest-path fuzz/Cargo.toml --locked --release --no-default-features --features signing --target-dir fuzz/target/signing
 	cargo build --manifest-path fuzz/Cargo.toml --locked --release --no-default-features --target-dir fuzz/target/verifier
 	@if ! "$(FUZZ_VENV)/bin/python" -c "from Crypto.Hash import keccak" >/dev/null 2>&1; then \
-		$(PYTHON) -m venv "$(FUZZ_VENV)" && \
+		$(PYTHON) -m venv --clear "$(FUZZ_VENV)" && \
 		"$(FUZZ_VENV)/bin/pip" install --quiet --disable-pip-version-check pycryptodome; \
 	fi
 	"$(FUZZ_VENV)/bin/python" fuzz/diff.py \

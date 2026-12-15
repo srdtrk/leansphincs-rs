@@ -23,10 +23,10 @@ fn key(text: &str) -> VerifyingKey {
     VerifyingKey::from_bytes(&hex(text))
 }
 
-const PUBLIC_KEY: &str = "44912ee3d24337b15f6a4a72f5a7660a52498f47d487be44cb276ae40de787f98b48a2d3";
+const PUBLIC_KEY: &str = "4b63438300850703518aa350eae47e8f786ec3f6759fa3bee2fadfab29a18c6a067d5ec9a48c4e48";
 const SIGNATURE: &str = include_str!("vectors/signature.hex");
 
-const HIGH_PUBLIC_KEY: &str = "000102030405060708090a0b0c0d0e0f1011e9420a352a0da6382be6bac07d089075f591";
+const HIGH_PUBLIC_KEY: &str = "000102030405060708090a0b0c0d0e0f10111213487a36495f422900817f52b037c5f80532e40244";
 const HIGH_SIGNATURE: &str = include_str!("vectors/high_signature.hex");
 
 #[test]
@@ -47,9 +47,9 @@ fn accepts_a_signature_at_the_last_leaf() {
 #[test]
 fn rejects_digits_of_another_sum() {
     let mut signature: [u8; SIGNATURE_LEN] = hex(HIGH_SIGNATURE);
-    let wots: [u8; 652] = hex(include_str!("vectors/sum341_wots.hex"));
-    let layer1 = 18 + 16 * 11 * 18 + (652 + 5 * 18);
-    signature[layer1..layer1 + 652].copy_from_slice(&wots);
+    let wots: [u8; 804] = hex(include_str!("vectors/sum376_wots.hex"));
+    let layer1 = 20 + 17 * 11 * 20 + (804 + 5 * 20);
+    signature[layer1..layer1 + 804].copy_from_slice(&wots);
     assert_eq!(
         key(HIGH_PUBLIC_KEY).verify(&message(), &signature),
         Err(Error::InvalidSignature)
@@ -113,14 +113,14 @@ mod signing {
         assert_eq!(key.sign(&message()), Ok(hex(SIGNATURE)));
     }
 
-    // 994-step search from `evm/sphincs.py`: exercises multi-byte carry and rejects leaf 2^10.
+    // 681-step search from `evm/sphincs.py`: exercises multi-byte carry and rejects leaf 2^10.
     #[test]
     fn searches_for_the_randomizer_as_the_reference() {
         let key = SigningKey::from_seed(&seed(), Profile::Standard);
         let mut message = [0; MESSAGE_LEN];
-        message[32..].copy_from_slice(&[0x00, 0x03, 0x48, 0x55]);
+        message[36..].copy_from_slice(&[0x00, 0x00, 0x6b, 0xc9]);
         let signature = key.sign(&message).unwrap();
-        assert_eq!(signature[..18], hex::<18>("9498e9f9b04ab7537b88c0970ef14da703a2"));
+        assert_eq!(signature[..20], hex::<20>("433b7409dd40fb6d951bd3dc7053af50a88e01ab"));
         assert_eq!(key.verifying_key().verify(&message, &signature), Ok(()));
     }
 
@@ -128,7 +128,7 @@ mod signing {
     #[ignore = "slow: it makes a key of the automated profile"]
     fn makes_the_key_and_the_signature_of_the_reference_for_the_automated_profile() {
         let key = SigningKey::from_seed(&seed(), Profile::Automated);
-        let public_key = "9c99d534eebe14f9440fb164ff8dd2d28bcaab5617f808351795000810094d0382acefdd";
+        let public_key = "b20d6e71ba51b0689e34ba5f912d0d3400bc0fb61f6b0b777e2dee837b8664a849b6005b76953f5e";
         assert_eq!(key.verifying_key().to_bytes(), hex(public_key));
         let signature = key.sign(&message()).unwrap();
         assert_eq!(signature, hex(include_str!("vectors/automated_signature.hex")));

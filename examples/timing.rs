@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use leansphincs::{Profile, SigningKey};
+use leansphincs::{MESSAGE_LEN, Profile, SEED_LEN, SigningKey};
 
 fn main() {
     let automated = std::env::args().any(|argument| argument == "automated");
@@ -17,11 +17,11 @@ fn main() {
     };
 
     let start = Instant::now();
-    let key = SigningKey::from_seed(&[7; 32], profile);
+    let key = SigningKey::from_seed(&[7; SEED_LEN], profile);
     println!("key generation, {profile:?}: {:.2?}", start.elapsed());
 
     let count = 100;
-    let messages: Vec<[u8; 36]> = (0..count).map(|i| [i; 36]).collect();
+    let messages: Vec<[u8; MESSAGE_LEN]> = (0..count).map(|i| [i; MESSAGE_LEN]).collect();
     let count = u32::from(count);
 
     let start = Instant::now();

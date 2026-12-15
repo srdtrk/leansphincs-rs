@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import multiprocessing
+from multiprocessing.pool import Pool
 import os
 import secrets
 import subprocess
@@ -20,17 +21,20 @@ from typing import Any
 
 # Expected leanSPHINCS parameter sizes (must match `src/params.rs`).
 SEED_LEN = 32
-MSG_LEN = 36
-PK_LEN = 36
-SIG_LEN = 5646
-N = 18
-K = 16
+MSG_LEN = 40
+PK_LEN = 40
+SIG_LEN = 6772
+N = 20
+K = 17
 A = 10
-V = 36
-T = 340
-LAYERS = (5, 5, 18)
+V = 40
+W = 16
+T = 375
+LAYERS = (5, 5, 20)
+STANDARD_B = 10
+AUTOMATED_B = 20
 
-# Structural byte ranges within a 5,646-byte signature for targeted bit-flip coverage.
+# Structural byte ranges within a 6,772-byte signature for targeted bit-flip coverage.
 FORS_START = N
 FORS_END = FORS_START + K * (A + 1) * N
 LAYER0_START = FORS_END
@@ -131,11 +135,13 @@ def load_sphincs(spec_dir: str, *, verify_primitives: bool) -> Any:
             "K": K,
             "A": A,
             "V": V,
+            "W": W,
             "T": T,
             "MSG_LEN": MSG_LEN,
+            "SEED_LEN": SEED_LEN,
             "SIG": SIG_LEN,
-            "STANDARD": 10,
-            "AUTOMATED": 18,
+            "STANDARD": STANDARD_B,
+            "AUTOMATED": AUTOMATED_B,
         }
         for name, want in expected.items():
             got = getattr(sphincs, name, None)
@@ -161,7 +167,7 @@ def load_sphincs(spec_dir: str, *, verify_primitives: bool) -> Any:
                     f"upstream sphincs.keccak256 diverged from Keccak-256 on input of length {len(data)}"
                 )
         for data in (b"", b"leanSPHINCS", bytes(range(136)), bytes(range(200))):
-            for out_len in (0, 4, 18, 32, 136, 137, 200):
+            for out_len in (0, 4, N, 32, 136, 137, 200):
                 if orig_shake256(data, out_len) != _fast_shake256(data, out_len):
                     raise RuntimeError(
                         f"upstream sphincs.shake256 diverged from SHAKE256 on len={len(data)}, out={out_len}"
@@ -218,11 +224,59 @@ def _make_off_sum_signature(
     raise AssertionError("unreachable")
 
 
-def _run_key_job(job: dict[str, Any]) -> dict[str, Any]:
-    """Run upstream `sphincs.py` keygen, signing, and per-key verify checks in a worker."""
+def _leaf_chunk_job(args: tuple[bytes, bytes, int, int]) -> tuple[int, bytes]:
+    """Compute a contiguous slice of top-layer WOTS+C public keys in a worker process."""
+    P, S, start, end = args
     sphincs = _WORKER_SPHINCS
     assert sphincs is not None
+    return start, b"".join(sphincs.wots_pk(P, S, 2, 0, j) for j in range(start, end))
 
+
+def _parallel_keygen(
+    pool: Pool,
+    sphincs: Any,
+    seed: bytes,
+    b: int,
+    *,
+    label: str | None = None,
+) -> tuple[bytes, Any]:
+    """Run upstream `sphincs.py` keygen with top-layer `wots_pk` leaves computed across `pool`."""
+    o = sphincs.shake256(
+        sphincs.TAG + bytes(N - 12) + bytes([b]) + sphincs.adrs(0, 0, sphincs.KEYS) + seed,
+        N + 32,
+    )
+    P, prf = o[:N], o[N:]
+    total = 1 << b
+    chunk = min(1024, max(1, total // 8))
+    tasks = [(P, seed, start, min(start + chunk, total)) for start in range(0, total, chunk)]
+    raw_chunks: dict[int, bytes] = {}
+    t0 = time.monotonic()
+    for done, (start, data) in enumerate(pool.imap_unordered(_leaf_chunk_job, tasks), 1):
+        raw_chunks[start] = data
+        if label is not None and (done % 256 == 0 or done == len(tasks)):
+            print(
+                f"  {label}: leaves {done}/{len(tasks)} chunks ({time.monotonic() - t0:.1f}s)",
+                flush=True,
+            )
+    raw = b"".join(raw_chunks[start] for start in range(0, total, chunk))
+    leaves = sphincs.chunks(raw, N)
+    node = sphincs.tree_node(P, 2, 0)
+    kept = sphincs.merkle(leaves, node)
+    surrogates = sphincs.secrets(P, seed, LAYERS[2] - b, sphincs.adrs(2, 0, sphincs.SURROGATE)) if b < LAYERS[2] else []
+    root = kept[b][0]
+    for z, surrogate in enumerate(surrogates, b + 1):
+        root = node(z, 0, root + surrogate)
+    return P + root, (seed, P, prf, root, b, kept, surrogates)
+
+
+def _sign_and_check_key(
+    sphincs: Any,
+    pk: bytes,
+    sk: Any,
+    job: dict[str, Any],
+    keygen_s: float,
+) -> dict[str, Any]:
+    """Run upstream `sphincs.py` signing and per-key negative verify checks for an existing key."""
     profile_name: str = job["profile"]
     key_index: int = job["key_index"]
     seed: bytes = job["seed"]
@@ -230,17 +284,14 @@ def _run_key_job(job: dict[str, Any]) -> dict[str, Any]:
     master_seed: bytes = job["master_seed"]
     make_adversarial: bool = job["make_adversarial"]
 
-    b = sphincs.STANDARD if profile_name == "standard" else sphincs.AUTOMATED
-    t0 = time.monotonic()
-    pk, sk = sphincs.keygen(seed, b)
-    keygen_s = time.monotonic() - t0
-
     signed: list[tuple[bytes, bytes]] = []
     negatives: list[tuple[str, bytes, bytes, bytes, bool]] = []
 
     t1 = time.monotonic()
     for msg_idx, msg in enumerate(messages):
         sig = sphincs.sign(sk, msg)
+        if sig is None:
+            raise RuntimeError(f"upstream sphincs.sign returned None ({profile_name} key {key_index} msg {msg_idx})")
         if len(sig) != SIG_LEN:
             raise RuntimeError(f"upstream sphincs.sign returned {len(sig)} bytes, expected {SIG_LEN}")
         if not sphincs.verify(pk, msg, sig):
@@ -343,6 +394,8 @@ def _run_key_job(job: dict[str, Any]) -> dict[str, Any]:
                 bit = derive_int(master_seed, "near-root-bit", profile_name, key_index, sample, bound=8 * N)
                 other_root = (int.from_bytes(root, "big") ^ (1 << bit)).to_bytes(N, "big")
                 forged_sig = sphincs.sign((S, P, prf, other_root, kept_b, kept, surrogates), msg0)
+                if forged_sig is None:
+                    raise RuntimeError(f"upstream sphincs.sign returned None for near-root forgery (bit={bit})")
                 other_pk = P + other_root
                 py_ok = sphincs.verify(other_pk, msg0, forged_sig)
                 if py_ok:
@@ -361,6 +414,18 @@ def _run_key_job(job: dict[str, Any]) -> dict[str, Any]:
         "keygen_s": keygen_s,
         "sign_s": sign_s,
     }
+
+
+def _run_key_job(job: dict[str, Any]) -> dict[str, Any]:
+    """Run upstream `sphincs.py` keygen, signing, and per-key verify checks in a worker."""
+    sphincs = _WORKER_SPHINCS
+    assert sphincs is not None
+
+    b = sphincs.STANDARD if job["profile"] == "standard" else sphincs.AUTOMATED
+    t0 = time.monotonic()
+    pk, sk = sphincs.keygen(job["seed"], b)
+    keygen_s = time.monotonic() - t0
+    return _sign_and_check_key(sphincs, pk, sk, job, keygen_s)
 
 
 def _run_verify_batch_job(cases: list[tuple[str, bytes, bytes, bytes]]) -> list[tuple[str, bytes, bytes, bytes, bool]]:
@@ -509,7 +574,7 @@ def check_key_result(
             if rs_sig_repeat != py_sig0:
                 raise AssertionError(f"DETERMINISM MISMATCH ({signer.name}, {profile}[{key_index}], msg={msg0.hex()})")
 
-        # Release key memory after checking (important for 9.4 MB Automated keys).
+        # Release key memory after checking (important for 41.9 MB Automated keys).
         signer.clear()
 
     stats.keygens += 1
@@ -612,7 +677,7 @@ def main() -> int:
     t_start = time.monotonic()
 
     # Validate upstream parameter constants and Keccak-256 / SHAKE256 equivalence up front.
-    load_sphincs(args.spec_dir, verify_primitives=True)
+    sphincs = load_sphincs(args.spec_dir, verify_primitives=True)
     print("verified upstream sphincs.py constants, Keccak-256, and SHAKE256", flush=True)
 
     # Launch persistent Rust oracle processes across requested feature builds.
@@ -687,12 +752,6 @@ def main() -> int:
     )
     failed = False
     try:
-        # On multi-core hosts, start the slow Automated keygen first so it runs concurrently
-        # on 1 core while all Standard keys finish and fail fast on the remaining cores.
-        automated_async = []
-        if workers > 1:
-            automated_async = [pool.apply_async(_run_key_job, (job,)) for job in automated_jobs]
-
         garbage_async = pool.apply_async(_run_verify_batch_job, (garbage_cases,)) if garbage_cases else None
 
         # Check Standard keys immediately as each completes (fail fast within seconds).
@@ -716,9 +775,6 @@ def main() -> int:
                     f"{time.monotonic() - t_start:.1f}s)",
                     flush=True,
                 )
-
-        if workers == 1:
-            automated_async = [pool.apply_async(_run_key_job, (job,)) for job in automated_jobs]
 
         # Deterministic cross-key verification across Standard keys.
         standard_samples = [standard_samples_by_idx[i] for i in sorted(standard_samples_by_idx)]
@@ -753,15 +809,32 @@ def main() -> int:
                         )
                 stats.negative_verifies += 1
 
-        # Wait for Automated keygen(s) + signatures + cross-profile verification.
-        if automated_async:
+        # Automated keygen(s) + signatures + cross-profile verification.
+        # Parallelize the 2^20 top-layer WOTS+C leaves across all workers so Python keygen finishes in minutes.
+        if automated_jobs and workers > 1:
+            check_seed = automated_jobs[0]["seed"]
+            ref_pk, ref_sk = sphincs.keygen(check_seed, sphincs.STANDARD)
+            par_pk, par_sk = _parallel_keygen(pool, sphincs, check_seed, sphincs.STANDARD)
+            if (par_pk, par_sk) != (ref_pk, ref_sk):
+                raise RuntimeError("parallel keygen helper diverged from upstream sphincs.keygen")
             print(
-                f"waiting for {len(automated_async)} Automated key job(s) "
+                f"running {len(automated_jobs)} Automated key job(s) across {workers} workers "
                 f"(elapsed {time.monotonic() - t_start:.1f}s)...",
                 flush=True,
             )
-        for fut in automated_async:
-            res = fut.get()
+        for job in automated_jobs:
+            if workers > 1:
+                t_kg = time.monotonic()
+                pk, sk = _parallel_keygen(
+                    pool,
+                    sphincs,
+                    job["seed"],
+                    sphincs.AUTOMATED,
+                    label=f"automated[{job['key_index']}]",
+                )
+                res = _sign_and_check_key(sphincs, pk, sk, job, time.monotonic() - t_kg)
+            else:
+                res = pool.apply(_run_key_job, (job,))
             check_key_result(res, signers, verifiers, stats)
             print(
                 f"  automated[{res['key_index']}]: matched "
