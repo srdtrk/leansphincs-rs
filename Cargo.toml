@@ -1,6 +1,6 @@
 [package]
 name = "leansphincs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "leanSPHINCS, a stateless hash-based signature scheme for Ethereum: a small no_std implementation"

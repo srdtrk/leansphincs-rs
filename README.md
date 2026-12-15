@@ -77,10 +77,10 @@ Disable default features for `no_std` builds:
 
 ```toml
 # Signer and verifier (no_std + alloc; single-threaded key generation)
-leansphincs = { version = "0.1", default-features = false, features = ["signing"] }
+leansphincs = { version = "0.2", default-features = false, features = ["signing"] }
 
 # Verifier only (no dependencies, no allocator)
-leansphincs = { version = "0.1", default-features = false }
+leansphincs = { version = "0.2", default-features = false }
 ```
 
 With `std`, `SigningKey::from_seed` computes the top-layer WOTS+C leaf keys in parallel across
