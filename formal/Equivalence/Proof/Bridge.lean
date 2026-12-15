@@ -50,7 +50,7 @@ theorem arrayFrom {T F α : Type} (f : T → α) (xs : List α) (n : Usize)
     rintro ⟨v,g'⟩ ⟨hv,hg⟩
     exact ⟨fun _ => hv,hg⟩
 
-@[step] theorem decode (k : Buf 36#usize) :
+@[step] theorem decode (k : Buf 40#usize) :
     verify.VerifyingKey.from_bytes k ⦃ vk =>
       bytes vk.p.val = (bytes k.val).take Spec.N ∧
       bytes vk.root.val = (bytes k.val).drop Spec.N ⦄ := by

@@ -16,7 +16,7 @@ example {α : Type} (x : Spec.Perm α) :
       | .inr (.forward s) => Keccak.keccakF1600 s
       | .inr (.inverse s) => s) x) := rfl
 
-example (key msg : Aeneas.Std.Array U8 36#usize) (sig : Aeneas.Std.Array U8 5646#usize) :
+example (key msg : Aeneas.Std.Array U8 40#usize) (sig : Aeneas.Std.Array U8 6772#usize) :
     (do
       let vk ← verify.VerifyingKey.from_bytes key
       verify.VerifyingKey.verify vk msg sig) ⦃ result =>

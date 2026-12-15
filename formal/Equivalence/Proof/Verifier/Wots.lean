@@ -8,7 +8,7 @@ namespace Equivalence
 set_option maxHeartbeats 3000000
 
 open leansphincs.hash
-abbrev Digits := Aeneas.Std.Array Usize 36#usize
+abbrev Digits := Aeneas.Std.Array Usize 40#usize
 
 def DigitsCorrect : Prop := ∀ (pos : Position) (m : Hash) (counter : Buf 4#usize),
   verify.digits pos m counter ⦃ o =>
@@ -21,21 +21,21 @@ def ends (pos : Position) (xs : List Nat) (values : Spec.Bytes) : List Spec.Byte
     run (Spec.chain (bytes pos.p.val) pos.layer.val pos.tree.val pos.leaf.val i v (xs.getD i 0) (Spec.W-1))
 
 theorem wots_loop (hk : KeccakCorrect) (pos : Position) (values : Slice U8) (xs : Digits)
-    (init : Buf 648#usize) (it : ChunkIter) (hlen : values.length = 648)
-    (h0 : it.count.val = 0) (hi : remaining values 18 it) :
+    (init : Buf 800#usize) (it : ChunkIter) (hlen : values.length = 800)
+    (h0 : it.count.val = 0) (hi : remaining values 20 it) :
     verify.wots_pk_from_sig_loop it pos.p pos.layer pos.tree pos.leaf xs init ⦃ out =>
       bytes out.val = (ends pos (xs.val.map UScalar.val) (bytes values.val)).flatten ⦄ := by
   let rs := ends pos (xs.val.map UScalar.val) (bytes values.val)
-  have hc := Spec.toChunks_mul 18 (by decide) 36 (bytes values.val) (by simpa [bytes] using hlen)
-  have hr : rs.length = 36 := by simp [rs, ends, Spec.chunks, Spec.N, hc]
+  have hc := Spec.toChunks_mul 20 (by decide) 40 (bytes values.val) (by simpa [bytes] using hlen)
+  have hr : rs.length = 40 := by simp [rs, ends, Spec.chunks, Spec.N, hc]
   unfold verify.wots_pk_from_sig_loop
-  apply loop.spec_decr_nat (fun (iter,_) => 36-iter.count.val)
-    (fun (iter,buf) => remaining values 18 iter ∧ Collected rs buf.val iter.count.val)
+  apply loop.spec_decr_nat (fun (iter,_) => 40-iter.count.val)
+    (fun (iter,buf) => remaining values 20 iter ∧ Collected rs buf.val iter.count.val)
   · rintro ⟨iter,buf⟩ h
     simp only [verify.wots_pk_from_sig_loop.body, params.W, params.N] at *
     obtain ⟨hrm,h⟩ := h
-    by_cases hlt : iter.count.val < 36
-    · apply WP.spec_bind (chunkSome values 18 iter hrm (by decide) (by omega))
+    by_cases hlt : iter.count.val < 40
+    · apply WP.spec_bind (chunkSome values 20 iter hrm (by decide) (by omega))
       rintro ⟨o,next⟩ ⟨v,ho,hv,hval,hcount,hnext⟩
       simp only at ho hcount hnext
       subst o
@@ -46,7 +46,7 @@ theorem wots_loop (hk : KeccakCorrect) (pos : Position) (values : Slice U8) (xs 
       refine collect_next rs buf.val iter.count.val «end» (by omega) (by scalar_tac) h ?_
       rw [end_post]
       simp [rs, ends, Spec.chunks, Spec.N, hc, hlt, Spec.W, i5_post, a1_post, hval, i4_post, List.getD, bytes]
-    · apply WP.spec_bind (chunkNone values 18 iter hrm (by decide) (by omega))
+    · apply WP.spec_bind (chunkNone values 20 iter hrm (by decide) (by omega))
       rintro ⟨o,next⟩ ho
       simp only at ho
       subst o

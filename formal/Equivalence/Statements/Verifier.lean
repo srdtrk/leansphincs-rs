@@ -9,7 +9,7 @@ namespace Equivalence
 /-- For all fixed-size inputs, decoding the key and verifying succeeds in the Aeneas
     semantics and returns exactly the Rust result corresponding to upstream verification. -/
 theorem verifier
-    (key : Buf 36#usize) (msg : Message) (sig : Signature) :
+    (key : Buf 40#usize) (msg : Message) (sig : Signature) :
     (do
       let vk ← verify.VerifyingKey.from_bytes key
       verify.VerifyingKey.verify vk msg sig) ⦃ result =>

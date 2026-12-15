@@ -1,9 +1,9 @@
 //! Line-oriented hex oracle for differential fuzzing against `ethereum/lean-sphincs`.
 //!
 //! Reads commands from stdin and writes one response line per command to stdout:
-//! - `keygen <standard|automated> <64-hex-seed>` -> `<id> <72-hex-pk>` (requires `signing`)
-//! - `sign <id> <72-hex-msg>` -> `ok <11292-hex-sig>` | `err` (requires `signing`)
-//! - `verify <72-hex-pk> <72-hex-msg> <11292-hex-sig>` -> `ok` | `err`
+//! - `keygen <standard|automated> <64-hex-seed>` -> `<id> <80-hex-pk>` (requires `signing`)
+//! - `sign <id> <80-hex-msg>` -> `ok <13544-hex-sig>` | `err` (requires `signing`)
+//! - `verify <80-hex-pk> <80-hex-msg> <13544-hex-sig>` -> `ok` | `err`
 //! - `clear` -> `ok` (requires `signing`)
 //! - `quit` -> exits cleanly
 

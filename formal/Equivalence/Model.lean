@@ -17,11 +17,11 @@ def oracle : QueryImpl RandomPermutationOracles Id
 def run {α : Type} (x : Spec.Perm α) : α := Id.run (simulateQ oracle x)
 
 abbrev Buf (n : Usize) := Aeneas.Std.Array U8 n
-abbrev Hash := Buf 18#usize
+abbrev Hash := Buf 20#usize
 abbrev bytes (xs : List U8) : Spec.Bytes := xs.map fun b => b.val.toUInt8
 
-abbrev Message := Buf 36#usize
-abbrev Signature := Buf 5646#usize
+abbrev Message := Buf 40#usize
+abbrev Signature := Buf 6772#usize
 
 /-- The public API must return exactly the indicated Rust result, without panicking. -/
 def outcome (valid : Bool) : core.result.Result Unit leansphincs.Error :=

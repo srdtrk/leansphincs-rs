@@ -9,22 +9,22 @@ set_option maxHeartbeats 3000000
 
 open leansphincs.hash
 
-def WotsCorrect : Prop := ∀ (pos : Position) (m : Hash) (sig : Slice U8), sig.length = 652 →
+def WotsCorrect : Prop := ∀ (pos : Position) (m : Hash) (sig : Slice U8), sig.length = 804 →
   verify.wots_pk_from_sig pos m sig ⦃ out =>
     optBytes out = run (Spec.wotsPkFromSig (bytes pos.p.val) pos.layer.val pos.tree.val pos.leaf.val
       (bytes m.val) (bytes sig.val)) ⦄
 
 theorem tree (hk : KeccakCorrect) (p : Hash) (layer tree : Usize) (v : Hash)
-    (idx : Usize) (path : Slice U8) (hlen : path.length % 18 = 0) (hmax : path.length ≤ 324) :
-    verify.climb verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+    (idx : Usize) (path : Slice U8) (hlen : path.length % 20 = 0) (hmax : path.length ≤ 400) :
+    verify.climb verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU820
       (p,layer,tree) v idx path ⦃ y =>
       bytes y.val = run (Spec.climb (Spec.treeNode (bytes p.val) layer.val tree.val)
         (bytes v.val) idx.val (Spec.chunks (bytes path.val) Spec.N)) ⦄ := by
   apply climb _ _ _ _ _ _ hlen hmax
   intro z i x _ _
-  unfold verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818
+  unfold verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU820
   dsimp only
-  simp only [verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU818.call]
+  simp only [verify.tree_node.closure.Insts.CoreOpsFunctionFnTupleUsizeUsizeShared2SliceU8ArrayU820.call]
   step with Equivalence.adrs
   step with th_spec hk
   simp_all [Spec.treeNode, hash.TREE, Spec.TREE, bytes]

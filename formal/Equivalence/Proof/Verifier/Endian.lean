@@ -27,7 +27,7 @@ theorem byte_at (xs : Bytes) (i : Nat) (hi : i < xs.length) :
   rw [List.take_append_drop, List.length_drop, ← List.take_append_getElem hi, append_byte] at h
   rw [h, Nat.mul_add_mod, Nat.mod_eq_of_lt xs[i].toNat_lt]
 
-theorem nibble (xs : Bytes) (hl : xs.length = 32) (i : Nat) (hi : i < 36) :
+theorem nibble (xs : Bytes) (hl : xs.length = 32) (i : Nat) (hi : i < 40) :
     toNat xs / 2^(256 - 4*(i+1)) % 16 =
       (xs[i/2]'(by omega)).toNat / 2^(4-4*(i%2)) % 16 := by
   rw [← byte_at xs (i/2) (by omega)]

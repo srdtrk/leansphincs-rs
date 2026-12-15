@@ -428,7 +428,7 @@ mod tests {
     #[test]
     fn a_prefix_of_the_output_is_the_output_of_a_shorter_read() {
         let whole: [u8; 32] = keccak256(&[b"abc"]);
-        assert_eq!(keccak256::<18>(&[b"abc"]), whole[..18]);
+        assert_eq!(keccak256::<20>(&[b"abc"]), whole[..20]);
     }
 
     #[cfg(feature = "signing")]
@@ -445,22 +445,22 @@ mod tests {
                 #[allow(clippy::cast_possible_truncation, reason = "test pattern modulo 256")]
                 array::from_fn(|i| (i + 37 * k + 7) as u8)
             });
-            let batched: [[u8; 18]; W] = keccak256_batch3(&a, &b, &c);
+            let batched: [[u8; 20]; W] = keccak256_batch3(&a, &b, &c);
             for k in 0..W {
-                assert_eq!(batched[k], keccak256::<18>(&[&a, &b[k], &c[k]]), "W={W}, k={k}");
+                assert_eq!(batched[k], keccak256::<20>(&[&a, &b[k], &c[k]]), "W={W}, k={k}");
             }
         }
-        check::<2, 18, 22, 18>();
-        check::<2, 58, 0, 4>();
-        check::<2, 18, 22, 36>();
-        check::<2, 18, 22, 95>();
-        check::<4, 18, 22, 18>();
-        check::<8, 18, 22, 18>();
-        check::<8, 58, 0, 4>();
-        check::<8, 18, 22, 36>();
-        check::<8, 18, 22, 95>();
+        check::<2, 20, 22, 20>();
+        check::<2, 62, 0, 4>();
+        check::<2, 20, 22, 40>();
+        check::<2, 20, 22, 93>();
+        check::<4, 20, 22, 20>();
+        check::<8, 20, 22, 20>();
+        check::<8, 62, 0, 4>();
+        check::<8, 20, 22, 40>();
+        check::<8, 20, 22, 93>();
         // Multiples of 8 so the `0x01` padding byte opens a new lane.
-        check::<8, 18, 22, 8>();
+        check::<8, 20, 22, 6>();
         check::<8, 16, 0, 0>();
     }
 }

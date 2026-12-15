@@ -105,7 +105,7 @@ pub fn fors_pk_from_sig(at: Position, indices: &[usize; K], sig: &[u8]) -> Hash 
 
 // Read bits MSB first with the same explicit loop as `chain` because Aeneas
 // cannot translate a range followed by `fold`.
-fn bits(d: &[u8; 24], from: usize, count: usize) -> usize {
+fn bits(d: &[u8; 27], from: usize, count: usize) -> usize {
     let mut n = 0;
     let mut i = from;
     while i < from + count {
@@ -115,11 +115,11 @@ fn bits(d: &[u8; 24], from: usize, count: usize) -> usize {
     n
 }
 
-// FIPS 205 byte-aligned layout: bytes 0..20 FORS indices, 20..23 low 23 bits (tree), 23 low 5 bits (leaf).
+// FIPS 205 byte-aligned layout: bytes 0..22 FORS indices, 22..26 low 25 bits (tree), 26 low 5 bits (leaf).
 pub fn digest(r: &Hash, p: &Hash, root: &Hash, m: &[u8; MESSAGE_LEN]) -> (usize, [usize; K]) {
-    let d: [u8; 24] = keccak256(&[r, p, root, FRAME, m]);
+    let d: [u8; 27] = keccak256(&[r, p, root, FRAME, m]);
     (
-        (bits(&d, 161, 23) << 5) | bits(&d, 187, 5),
+        (bits(&d, 183, 25) << 5) | bits(&d, 211, 5),
         core::array::from_fn(|c| bits(&d, A * c, A)),
     )
 }
@@ -134,7 +134,7 @@ pub fn position(p: &Hash, index: usize, layer: usize) -> Position<'_> {
     }
 }
 
-/// A leanSPHINCS public key (`P || root`, 36 bytes).
+/// A leanSPHINCS public key (`P || root`, 40 bytes).
 ///
 /// ```
 /// # use leansphincs::{VerifyingKey, MESSAGE_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
@@ -148,7 +148,7 @@ pub struct VerifyingKey {
 }
 
 impl VerifyingKey {
-    /// Decodes a verifying key from its 36-byte representation.
+    /// Decodes a verifying key from its 40-byte representation.
     #[must_use]
     pub fn from_bytes(bytes: &[u8; PUBLIC_KEY_LEN]) -> Self {
         let (p, root) = bytes.split_at(N);
@@ -158,7 +158,7 @@ impl VerifyingKey {
         }
     }
 
-    /// Encodes this verifying key into its 36-byte representation.
+    /// Encodes this verifying key into its 40-byte representation.
     #[must_use]
     pub fn to_bytes(&self) -> [u8; PUBLIC_KEY_LEN] {
         core::array::from_fn(|i| if i < N { self.p[i] } else { self.root[i - N] })

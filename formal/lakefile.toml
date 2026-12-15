@@ -9,7 +9,7 @@ rev = "b89ab1eb38812ae8d668fae9974bbb92ca3eb37f"
 [[require]]
 name = "leansphincs"
 git = { url = "https://github.com/ethereum/lean-sphincs", subDir = "formal" }
-rev = "164608fbb6652e77625b1d024ab85a8c738d808e"
+rev = "27c690a43fef4df2077002ab50bbbd0fd5c79f49"
 
 [[lean_lib]]
 name = "Generated"

@@ -8,7 +8,7 @@ set_option maxHeartbeats 3000000
 
 open Spec
 
-abbrev Digest := Buf 24#usize
+abbrev Digest := Buf 27#usize
 def field (xs : Bytes) (offset count : Nat) :=
   toNat xs / 2^(8*xs.length-(offset+count)) % 2^count
 
@@ -28,11 +28,11 @@ theorem field_succ (xs : Bytes) (start k : Nat) (h : start + k < 8*xs.length) :
   dsimp [i]
   omega
 
-theorem bits (d : Digest) (start count : Usize) (hc : count.val ≤ 23)
-    (hl : start.val + count.val ≤ 192) :
+theorem bits (d : Digest) (start count : Usize) (hc : count.val ≤ 25)
+    (hl : start.val + count.val ≤ 216) :
     verify.bits d start count ⦃ n => n.val = field (bytes d.val) start.val count.val ⦄ := by
   let xs := bytes d.val
-  have hx : xs.length = 24 := by simp [xs, bytes]
+  have hx : xs.length = 27 := by simp [xs, bytes]
   unfold verify.bits verify.bits_loop
   apply loop.spec_decr_nat (fun (_,i) => start.val + count.val - i.val)
     (fun (n,i) => start.val ≤ i.val ∧ i.val ≤ start.val + count.val ∧
@@ -46,7 +46,7 @@ theorem bits (d : Digest) (start count : Usize) (hc : count.val ≤ 23)
       have hi' : i.val < start.val + count.val := by scalar_tac
       have hfield := field_succ xs start.val (i.val - start.val) (by omega)
       simp only [Nat.add_sub_of_le hlo] at hfield
-      have hsize : n.val < 2^23 := by
+      have hsize : n.val < 2^25 := by
         rw [hn]
         exact lt_of_lt_of_le (Nat.mod_lt _ (by positivity : 0 < 2^(i.val - start.val)))
           (Nat.pow_le_pow_right (by decide) (by omega))

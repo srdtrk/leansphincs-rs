@@ -2,7 +2,7 @@
 
 [Equivalence.lean](Equivalence.lean) imports both [Generated.lean](Generated.lean), produced by
 Aeneas from this crate with default features disabled, and Ethereum's
-[Scheme.Spec](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/formal/Scheme/Spec.lean).
+[Scheme.Spec](https://github.com/ethereum/lean-sphincs/blob/27c690a43fef4df2077002ab50bbbd0fd5c79f49/formal/Scheme/Spec.lean).
 The Lake manifest pins the upstream revision used by the crate.
 
 ## Reading the proof
@@ -16,7 +16,7 @@ the same theorem names.
 
 ## Verifier theorem
 
-For every 36-byte public key, 36-byte message and 5,646-byte signature,
+For every 40-byte public key, 40-byte message and 6,772-byte signature,
 `Equivalence.verifier` checks the composition of `VerifyingKey::from_bytes` and
 `VerifyingKey::verify`. If upstream `Spec.verify` returns true the Rust result must be
 `Ok(())`. Otherwise it must be `Err(InvalidSignature)`. No validity premise is imposed
@@ -26,7 +26,7 @@ are outside this statement.
 The Aeneas notation `f x ⦃ y => P y ⦄` requires termination without a modeled panic and a
 result satisfying `P`. The [model](Equivalence/Model.lean) converts Rust bytes to lists
 of Lean `UInt8` and runs the upstream oracle program with the concrete Keccak-f[1600]
-interpretation used by [upstream tests](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/formal/Tests/Spec.lean).
+interpretation used by [upstream tests](https://github.com/ethereum/lean-sphincs/blob/27c690a43fef4df2077002ab50bbbd0fd5c79f49/formal/Tests/Spec.lean).
 Verification uses only forward permutation queries.
 
 | Proof | What Lean checks |

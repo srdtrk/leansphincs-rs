@@ -10,17 +10,20 @@ set_option maxHeartbeats 3000000
 
 open Spec
 
-def fields (xs : Bytes) := (List.range 16).map fun i => field xs (10*i) 10
+-- The 17 ten-bit indices occupy the first 170 bits of the 22-byte FORS field.
+def fields (xs : Bytes) := (List.range 17).map fun i => field xs (10*i) 10
 
-def parsed (xs : Bytes) := (field xs 161 23 * 32 + field xs 187 5, fields xs)
+-- The tree uses the low 25 bits of bytes 22–25 and the leaf uses the low 5 bits
+-- of byte 26. These offsets count from the most significant bit of byte 0.
+def parsed (xs : Bytes) := (field xs 183 25 * 32 + field xs 211 5, fields xs)
 
 theorem parse (d : Digest) :
     (do
-      let x ← verify.bits d 161#usize 23#usize
+      let x ← verify.bits d 183#usize 25#usize
       let a ← x <<< 5#i32
-      let y ← verify.bits d 187#usize 5#usize
+      let y ← verify.bits d 211#usize 5#usize
       let idx ← lift (a ||| y)
-      let is ← core.array.from_fn 16#usize
+      let is ← core.array.from_fn 17#usize
         verify.digest.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize d
       ok (idx, is)) ⦃ i a => (i.val, a.val.map UScalar.val) = parsed (bytes d.val) ∧
       ∀ s ∈ a.val, s.val < 1024 ⦄ := by
@@ -38,7 +41,7 @@ theorem parse (d : Digest) :
     step with bits
     simp_all [fields]
   have hb : y.val < 2^5 := by rw [hy]; exact Nat.mod_lt _ (by decide)
-  have hx' : x.val < 2^23 := by rw [hx]; exact Nat.mod_lt _ (by decide)
+  have hx' : x.val < 2^25 := by rw [hx]; exact Nat.mod_lt _ (by decide)
   have hm : x.val <<< 5 < Usize.size := by rw [Nat.shiftLeft_eq]; scalar_tac
   constructor
   · rw [idx_post, UScalar.val_or, a_post, Nat.mod_eq_of_lt hm, ← Nat.shiftLeft_add_eq_or_of_lt hb,
@@ -60,23 +63,23 @@ theorem toNat_append (xs ys : Bytes) :
     ring
 
 theorem parsed_eq (xs : Bytes) (hl : xs.length = 32) :
-    parsed (xs.take 24) =
-      (toNat ((xs.drop 20).take 3) % 2^23 * 2^5 + (xs.getD 23 0).toNat % 2^5,
-       (List.range K).map fun c => toNat (xs.take 20) / 2^(160 - A*(c+1)) % 2^A) := by
-  have h24 : (xs.take 24).length = 24 := by simp [hl]
-  have low (n : Nat) (h : n ≤ 24) :
-      toNat (xs.take 24) / 2^(8*(24-n)) = toNat (xs.take n) := by
-    have ht := drop_low ((xs.take 24).take n) ((xs.take 24).drop n)
-    rwa [List.take_append_drop, List.length_drop, h24, List.take_take, Nat.min_eq_left h] at ht
-  have ht : xs.take 23 = xs.take 20 ++ (xs.drop 20).take 3 := by
-    simpa [List.take_take, List.drop_take] using (List.take_append_drop 20 (xs.take 23)).symm
+    parsed (xs.take 27) =
+      (toNat ((xs.drop 22).take 4) % 2^25 * 2^5 + (xs.getD 26 0).toNat % 2^5,
+       (List.range K).map fun c => toNat (xs.take 22) / 2^(176 - A*(c+1)) % 2^A) := by
+  have h27 : (xs.take 27).length = 27 := by simp [hl]
+  have low (n : Nat) (h : n ≤ 27) :
+      toNat (xs.take 27) / 2^(8*(27-n)) = toNat (xs.take n) := by
+    have ht := drop_low ((xs.take 27).take n) ((xs.take 27).drop n)
+    rwa [List.take_append_drop, List.length_drop, h27, List.take_take, Nat.min_eq_left h] at ht
+  have ht : xs.take 26 = xs.take 22 ++ (xs.drop 22).take 4 := by
+    simpa [List.take_take, List.drop_take] using (List.take_append_drop 22 (xs.take 26)).symm
   unfold parsed
   apply Prod.ext
-  · simp only [field, h24]
-    have h23 := low 23 (by decide)
-    have hlast := byte_at (xs.take 24) 23 (by omega)
-    simp [h24] at hlast
-    simp [ht, toNat_append, hl] at h23
+  · simp only [field, h27]
+    have h26 := low 26 (by decide)
+    have hlast := byte_at (xs.take 27) 26 (by omega)
+    simp [h27] at hlast
+    simp [ht, toNat_append, hl] at h26
     simp [List.getD, hl]
     omega
   · simp only [fields, K]
@@ -84,8 +87,8 @@ theorem parsed_eq (xs : Bytes) (hl : xs.length = 32) :
     intro i hi
     simp at hi
     unfold field
-    rw [h24, ← low 20 (by decide), Nat.div_div_eq_div_mul, ← pow_add, A,
-      show 8*24-(10*i+10) = 8*(24-20) + (160-10*(i+1)) by omega]
+    rw [h27, ← low 22 (by decide), Nat.div_div_eq_div_mul, ← pow_add, A,
+      show 8*27-(10*i+10) = 8*(27-22) + (176-10*(i+1)) by omega]
 
 theorem digest (hk : KeccakCorrect) : DigestCorrect := by
   intro r p root m

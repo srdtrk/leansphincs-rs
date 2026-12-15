@@ -24,9 +24,9 @@ type Seed = [u8; SEED_LEN];
 /// which profile was used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Profile {
-    /// Up to 340,000 signatures (~565k Keccak-f calls, ~37 kB key memory).
+    /// Up to 130,687 signing requests (~629k Keccak-f calls, ~41 kB key memory).
     Standard,
-    /// Up to 32,610,000 signatures (~145M Keccak-f calls, ~9.4 MB key memory).
+    /// Up to 33,981,680 signing requests (~644M Keccak-f calls, ~41.9 MB key memory).
     Automated,
 }
 
@@ -34,19 +34,20 @@ impl Profile {
     const fn kept_height(self) -> usize {
         match self {
             Self::Standard => 10,
-            Self::Automated => 18,
+            Self::Automated => 20,
         }
     }
 
-    /// Maximum number of signatures a key with this profile may safely produce.
+    /// Maximum number of signing requests a key with this profile may safely serve (including
+    /// repeated messages and requests that return an error).
     ///
     /// Because leanSPHINCS is stateless, this crate does not track signature counts; the caller
     /// must enforce the limit.
     #[must_use]
     pub const fn signature_limit(self) -> u32 {
         match self {
-            Self::Standard => 340_000,
-            Self::Automated => 32_610_000,
+            Self::Standard => 130_687,
+            Self::Automated => 33_981_680,
         }
     }
 }
@@ -201,7 +202,7 @@ fn fors_sign(at: Position, seed: &Seed, indices: &[usize; K], sig: &mut [u8]) ->
 ///
 /// let seed = [7; 32]; // In production, generate 32 random bytes with a CSPRNG.
 /// let key = SigningKey::from_seed(&seed, Profile::Standard);
-/// let message = [1; 36];
+/// let message = [1; 40];
 /// let signature = key.sign(&message)?;
 /// assert!(key.verifying_key().verify(&message, &signature).is_ok());
 /// # Ok::<(), leansphincs::Error>(())
@@ -224,9 +225,15 @@ impl SigningKey {
     pub fn from_seed(seed: &[u8; SEED_LEN], profile: Profile) -> Self {
         let b = profile.kept_height();
         let mut derived = [0; N + 32];
-        #[allow(clippy::cast_possible_truncation, reason = "`b` is 10 or 18")]
+        #[allow(clippy::cast_possible_truncation, reason = "`b` is 10 or 20")]
         shake256(
-            &[TAG, &[0; 6], &[b as u8], &adrs(0, 0, KEYS, 0, 0, 0), seed],
+            &[
+                TAG,
+                &[0; N - TAG.len() - 1],
+                &[b as u8],
+                &adrs(0, 0, KEYS, 0, 0, 0),
+                seed,
+            ],
             &mut derived,
         );
         let p: Hash = core::array::from_fn(|i| derived[i]);
@@ -235,7 +242,9 @@ impl SigningKey {
 
         let kept = wots_tree(&p, seed, 2, 0, b, threads::available());
         let mut surrogates = vec![[0; N]; LAYERS[2] - b];
-        secrets(&p, seed, &adrs(2, 0, SURROGATE, 0, 0, 0), &mut surrogates);
+        if !surrogates.is_empty() {
+            secrets(&p, seed, &adrs(2, 0, SURROGATE, 0, 0, 0), &mut surrogates);
+        }
         let node = tree_node(&p, 2, 0);
         let root = (surrogates.iter().zip(b + 1..)).fold(kept[1], |root, (surrogate, z)| {
             node(z, 0, [root, *surrogate].as_flattened())
@@ -263,7 +272,7 @@ impl SigningKey {
         self.profile
     }
 
-    /// Deterministically signs a 36-byte `message`.
+    /// Deterministically signs a 40-byte `message`.
     ///
     /// Callers must stay within [`Profile::signature_limit`]; this crate does not count signatures.
     ///

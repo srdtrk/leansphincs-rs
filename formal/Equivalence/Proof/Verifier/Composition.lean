@@ -6,7 +6,7 @@ namespace Equivalence
 
 set_option maxHeartbeats 3000000
 
-abbrev Indices := Aeneas.Std.Array Usize 16#usize
+abbrev Indices := Aeneas.Std.Array Usize 17#usize
 
 def DigestCorrect : Prop := ∀ (r p root : Hash) (m : Message),
   verify.digest r p root m ⦃ idx indices =>
@@ -15,7 +15,7 @@ def DigestCorrect : Prop := ∀ (r p root : Hash) (m : Message),
     ∀ s ∈ indices.val, s.val < 1024 ⦄
 
 def ForsCorrect : Prop := ∀ (pos : leansphincs.hash.Position) (is : Indices) (sig : Slice U8),
-  pos.layer.val = 0 → sig.length = 3168 → (∀ s ∈ is.val, s.val < 1024) →
+  pos.layer.val = 0 → sig.length = 3740 → (∀ s ∈ is.val, s.val < 1024) →
   verify.fors_pk_from_sig pos is sig ⦃ m =>
     bytes m.val = run (Spec.forsPkFromSig (bytes pos.p.val) pos.tree.val pos.leaf.val
       (is.val.map UScalar.val) (bytes sig.val)) ⦄
@@ -28,21 +28,21 @@ abbrev nextLayer := core.iter.adapters.enumerate.IteratorEnumerate.next
   (core.iter.traits.iterator.IteratorSliceIter Usize)
 
 def LayerCorrect : Prop := ∀ (p : Hash) (idx layer height stop : Usize) (m : Hash) (sig : Slice U8),
-  layer.val < 3 → height.val ≤ 18 → (nextLayer (layers layer) ⦃ r => r = (some (layer, height), layers stop) ⦄) →
-  652 + height.val * 18 ≤ sig.length →
+  layer.val < 3 → height.val ≤ 20 → (nextLayer (layers layer) ⦃ r => r = (some (layer, height), layers stop) ⦄) →
+  804 + height.val * 20 ≤ sig.length →
   verify.VerifyingKey.root_from_sig_loop.body p idx (layers layer) sig m ⦃ r =>
     ∃ out, optBytes out = run (Spec.verifyLayer (bytes p.val) idx.val layer.val (bytes m.val)
-      ((bytes sig.val).take (652 + height.val * 18))) ∧
+      ((bytes sig.val).take (804 + height.val * 20))) ∧
       match out with
       | none => r = .done none
-      | some v => ∃ rest : Slice U8, rest.val = sig.val.drop (652 + height.val * 18) ∧
+      | some v => ∃ rest : Slice U8, rest.val = sig.val.drop (804 + height.val * 20) ∧
           r = .cont (layers stop, rest, v) ⦄
 
-@[step] theorem forsLen : params.FORS_LEN ⦃ n => n.val = 3168 ⦄ := by
+@[step] theorem forsLen : params.FORS_LEN ⦃ n => n.val = 3740 ⦄ := by
   unfold params.FORS_LEN params.K params.OPENING_LEN params.A params.N
   step*
 
-@[step] theorem wotsLen : params.WOTS_LEN ⦃ n => n.val = 652 ⦄ := by
+@[step] theorem wotsLen : params.WOTS_LEN ⦃ n => n.val = 804 ⦄ := by
   unfold params.WOTS_LEN params.V params.N
   step*
 
@@ -98,7 +98,7 @@ theorem root (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
   obtain ⟨s2,h2,rfl⟩ := hr
   simp only
   unfold loop
-  refine WP.spec_bind (hl vk.p idx 2#usize 18#usize 3#usize w s2 (by decide) (by decide) ?_ (by scalar_tac)) ?_
+  refine WP.spec_bind (hl vk.p idx 2#usize 20#usize 3#usize w s2 (by decide) (by decide) ?_ (by scalar_tac)) ?_
   · simp [nextLayer, layers, params.LAYERS, core.iter.adapters.enumerate.IteratorEnumerate.next,
       core.slice.iter.IteratorSliceIter.next, bind_ok]
     step*
@@ -121,12 +121,12 @@ theorem root (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
   all_goals
     simp_all [optBytes, bytes, WP.spec_ok]
     simp [Spec.verify, encode, bytes, Spec.N, Spec.V, Spec.K, Spec.A, Spec.MSG_LEN,
-      show Spec.SIG = 5646 by decide, ← hidx, ← hpos, ← ho, accepts]
+      show Spec.SIG = 6772 by decide, ← hidx, ← hpos, ← ho, accepts]
   all_goals simp only [← ho1, run_bind, run_pure]
   all_goals simp [← ho2]
 
 theorem verifyBytes (hd : DigestCorrect) (hf : ForsCorrect) (hl : LayerCorrect)
-    (key : Buf 36#usize) (msg : Message) (sig : Signature) :
+    (key : Buf 40#usize) (msg : Message) (sig : Signature) :
     (do
       let vk ← verify.VerifyingKey.from_bytes key
       verify.VerifyingKey.verify vk msg sig) ⦃ result =>

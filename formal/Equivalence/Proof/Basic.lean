@@ -27,12 +27,12 @@ theorem lengths :
 
 /-- Both digit sums and layer offsets are small enough to fit on every target. -/
 theorem sum (x : Slice Usize) (ns : List Nat) (he : x.val.map UScalar.val = ns)
-    (hlen : ns.length ≤ 36) (hbound : ∀ i, ∀ hi : i < ns.length, ns[i] ≤ 18) :
+    (hlen : ns.length ≤ 40) (hbound : ∀ i, ∀ hi : i < ns.length, ns[i] ≤ 20) :
     verify.sum x ⦃ total => total.val = ns.sum ⦄ := by
   unfold verify.sum SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter
   simp only [bind_ok, verify.sum_loop]
   apply loop.spec_decr_nat (fun (it,_) => ns.length-it.i)
-    (fun (it,s) => it.slice = x ∧ s.val = (ns.take it.i).sum ∧ s.val ≤ it.i*18)
+    (fun (it,s) => it.slice = x ∧ s.val = (ns.take it.i).sum ∧ s.val ≤ it.i*20)
   · rintro ⟨⟨v,k⟩,s⟩ h
     simp only [verify.sum_loop.body, core.slice.iter.IteratorSliceIter.next] at *
     obtain ⟨hv,hs,hb⟩ := h
@@ -59,7 +59,7 @@ theorem sum (x : Slice Usize) (ns : List Nat) (he : x.val.map UScalar.val = ns)
   · simp
 
 /-- At each valid layer the tree and leaf agree, and the public parameter is preserved. -/
-theorem position (p : Aeneas.Std.Array U8 18#usize) (index layer : Usize)
+theorem position (p : Aeneas.Std.Array U8 20#usize) (index layer : Usize)
     (hl : layer.val < Spec.LAYERS.length) :
     verify.position p index layer ⦃ atPos =>
       atPos.p = p ∧ atPos.layer = layer ∧
@@ -67,8 +67,8 @@ theorem position (p : Aeneas.Std.Array U8 18#usize) (index layer : Usize)
   unfold verify.position params.LAYERS
   simp [Spec.LAYERS] at hl
   -- Bound each shift and show that even the largest leaf modulus fits in a usize.
-  have hw : 18 < System.Platform.numBits := by cases System.Platform.numBits_eq <;> omega
-  have hs : 262144 < Usize.size := by scalar_tac
+  have hw : 20 < System.Platform.numBits := by cases System.Platform.numBits_eq <;> omega
+  have hs : 1048576 < Usize.size := by scalar_tac
   have hs' : 32 < Usize.size := by omega
   step
   step with sum s (Spec.LAYERS.take layer.val)
