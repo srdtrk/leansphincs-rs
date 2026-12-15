@@ -185,7 +185,18 @@ def main():
         die(f"git tag {tag} already exists locally")
 
     if not dry_run:
-        if run(["gh", "auth", "status"], capture=True, check=False).returncode != 0:
+        gh_check = run(["gh", "repo", "view", "--json", "nameWithOwner"], capture=True, check=False)
+        if gh_check.returncode != 0:
+            detail = (gh_check.stderr or gh_check.stdout).strip()
+            if detail:
+                print(detail, file=sys.stderr)
+            env_vars = [v for v in ("GH_TOKEN", "GITHUB_TOKEN") if os.environ.get(v)]
+            if env_vars:
+                vars_str = "/".join(env_vars)
+                die(
+                    f"GitHub CLI authentication failed ({vars_str} is set in the environment and overrides stored "
+                    f"credentials; update it or `unset {' '.join(env_vars)}` and run `gh auth login`)"
+                )
             die("GitHub CLI is not authenticated (run `gh auth login`)")
         run(["git", "fetch", "origin", branch_want, "--tags"])
         behind = int(run(["git", "rev-list", "--count", f"HEAD..origin/{branch_want}"], capture=True).stdout.strip())
